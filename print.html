@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ba65f53.js";
+            window.path_to_searchindex_js = "searchindex-a0074f55.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4528d509.js"></script>
@@ -453,6 +453,7 @@ Available Commands:
 <ul>
 <li><a href="#object-storage-bucket">Object storage bucket</a></li>
 <li><a href="#backuppolicy">BackupPolicy</a></li>
+<li><a href="#security-context-of-backup-and-restore-jobs">Security context of backup and restore jobs</a></li>
 <li><a href="#credentials-to-access-s3-bucket">Credentials to access S3 bucket</a></li>
 <li><a href="#taking-an-emergency-backup">Taking an emergency backup</a></li>
 <li><a href="#restore">Restore</a></li>
@@ -881,6 +882,34 @@ spec:
                   weight: 100
 ...
 </code></pre>
+<h3 id="security-context-of-backup-and-restore-jobs"><a class="header" href="#security-context-of-backup-and-restore-jobs">Security context of backup and restore jobs</a></h3>
+<p>By default, MOCO sets the following security context on backup and restore job Pods:</p>
+<ul>
+<li>Pod: <code>fsGroup: 10000</code> and <code>fsGroupChangePolicy: OnRootMismatch</code></li>
+<li>Container: <code>readOnlyRootFilesystem: true</code>, <code>runAsUser: 10000</code>, and <code>runAsGroup: 10000</code></li>
+</ul>
+<p>The controller’s <code>--disable-default-security-context</code> flag disables the default <code>fsGroup</code>, <code>runAsUser</code>, and <code>runAsGroup</code> values.</p>
+<p>This is not enough for a namespace that enforces the <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted"><code>restricted</code> Pod Security Standard</a>.
+You can add more fields with <code>jobConfig.podSecurityContext</code> and <code>jobConfig.containerSecurityContext</code>.
+MOCO uses your values as the base and only fills in the default fields that you did not set.
+For example, if you set <code>readOnlyRootFilesystem: false</code>, MOCO keeps it.</p>
+<pre><code class="language-yaml">apiVersion: moco.cybozu.com/v1beta2
+kind: BackupPolicy
+metadata:
+  name: daily
+spec:
+  jobConfig:
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+    ...
+</code></pre>
+<p>The same fields are available in <code>MySQLCluster.spec.restore.jobConfig</code> for the restore job.</p>
 <h3 id="credentials-to-access-s3-bucket"><a class="header" href="#credentials-to-access-s3-bucket">Credentials to access S3 bucket</a></h3>
 <p>Depending on your Kubernetes service provider and object storage, there are various ways to give credentials to access the object storage bucket.</p>
 <p>For Amazon’s <a href="https://aws.amazon.com/eks/">Elastic Kubernetes Service (EKS)</a> and S3 users, the easiest way is probably to use <a href="https://aws.github.io/aws-eks-best-practices/security/docs/iam/#iam-roles-for-service-accounts-irsa">IAM Roles for Service Accounts (IRSA)</a>.</p>
@@ -1546,7 +1575,7 @@ Multi-threaded replication will cause the replica to fail to resume after the cr
 <tbody>
 <tr><td>name</td><td>Name of the container to overwrite.</td><td><a href="https://pkg.go.dev/github.com/cybozu-go/moco/api/v1beta2#OverwriteableContainerName">OverwriteableContainerName</a></td><td>true</td></tr>
 <tr><td>resources</td><td>Resources is the container resource to be overwritten.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#ResourceRequirementsApplyConfiguration">ResourceRequirementsApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>securityContext</td><td>SecurityContext is the container SecurityContext to be overwritten.</td><td>*SecurityContextApplyConfiguration</td><td>false</td></tr>
+<tr><td>securityContext</td><td>SecurityContext is the container SecurityContext to be overwritten.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
 </tbody>
 </table>
 </div>
@@ -1668,6 +1697,8 @@ Multi-threaded replication will cause the replica to fail to resume after the cr
 <tr><td>volumes</td><td>Volumes defines the list of volumes that can be mounted by containers in the Pod.</td><td>[]VolumeApplyConfiguration</td><td>false</td></tr>
 <tr><td>volumeMounts</td><td>VolumeMounts describes a list of volume mounts that are to be mounted in a container.</td><td>[]VolumeMountApplyConfiguration</td><td>false</td></tr>
 <tr><td>imagePullSecrets</td><td>ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling backup and restore job images. This applies specifically to the backup CronJob and restore Job Pods. To configure imagePullSecrets for the MySQLCluster’s StatefulSet Pods, use <code>podTemplate.spec.imagePullSecrets</code> instead.</td><td>[]LocalObjectReferenceApplyConfiguration</td><td>false</td></tr>
+<tr><td>podSecurityContext</td><td>PodSecurityContext holds pod-level security attributes for the backup and restore job Pods. Fields that are not set are filled with MOCO’s defaults (<code>fsGroup</code> and <code>fsGroupChangePolicy</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PodSecurityContextApplyConfiguration">PodSecurityContextApplyConfiguration</a></td><td>false</td></tr>
+<tr><td>containerSecurityContext</td><td>ContainerSecurityContext holds the security configuration for the backup and restore containers. Fields that are not set are filled with MOCO’s defaults (<code>readOnlyRootFilesystem</code>, <code>runAsUser</code>, and <code>runAsGroup</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
 </tbody>
 </table>
 </div>
@@ -1776,6 +1807,8 @@ Multi-threaded replication will cause the replica to fail to resume after the cr
 <tr><td>volumes</td><td>Volumes defines the list of volumes that can be mounted by containers in the Pod.</td><td>[]VolumeApplyConfiguration</td><td>false</td></tr>
 <tr><td>volumeMounts</td><td>VolumeMounts describes a list of volume mounts that are to be mounted in a container.</td><td>[]VolumeMountApplyConfiguration</td><td>false</td></tr>
 <tr><td>imagePullSecrets</td><td>ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling backup and restore job images. This applies specifically to the backup CronJob and restore Job Pods. To configure imagePullSecrets for the MySQLCluster’s StatefulSet Pods, use <code>podTemplate.spec.imagePullSecrets</code> instead.</td><td>[]LocalObjectReferenceApplyConfiguration</td><td>false</td></tr>
+<tr><td>podSecurityContext</td><td>PodSecurityContext holds pod-level security attributes for the backup and restore job Pods. Fields that are not set are filled with MOCO’s defaults (<code>fsGroup</code> and <code>fsGroupChangePolicy</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PodSecurityContextApplyConfiguration">PodSecurityContextApplyConfiguration</a></td><td>false</td></tr>
+<tr><td>containerSecurityContext</td><td>ContainerSecurityContext holds the security configuration for the backup and restore containers. Fields that are not set are filled with MOCO’s defaults (<code>readOnlyRootFilesystem</code>, <code>runAsUser</code>, and <code>runAsGroup</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
 </tbody>
 </table>
 </div>

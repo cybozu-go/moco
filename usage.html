@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0ba65f53.js";
+            window.path_to_searchindex_js = "searchindex-a0074f55.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4528d509.js"></script>
@@ -214,6 +214,7 @@
 <ul>
 <li><a href="#object-storage-bucket">Object storage bucket</a></li>
 <li><a href="#backuppolicy">BackupPolicy</a></li>
+<li><a href="#security-context-of-backup-and-restore-jobs">Security context of backup and restore jobs</a></li>
 <li><a href="#credentials-to-access-s3-bucket">Credentials to access S3 bucket</a></li>
 <li><a href="#taking-an-emergency-backup">Taking an emergency backup</a></li>
 <li><a href="#restore">Restore</a></li>
@@ -642,6 +643,34 @@ spec:
                   weight: 100
 ...
 </code></pre>
+<h3 id="security-context-of-backup-and-restore-jobs"><a class="header" href="#security-context-of-backup-and-restore-jobs">Security context of backup and restore jobs</a></h3>
+<p>By default, MOCO sets the following security context on backup and restore job Pods:</p>
+<ul>
+<li>Pod: <code>fsGroup: 10000</code> and <code>fsGroupChangePolicy: OnRootMismatch</code></li>
+<li>Container: <code>readOnlyRootFilesystem: true</code>, <code>runAsUser: 10000</code>, and <code>runAsGroup: 10000</code></li>
+</ul>
+<p>The controller’s <code>--disable-default-security-context</code> flag disables the default <code>fsGroup</code>, <code>runAsUser</code>, and <code>runAsGroup</code> values.</p>
+<p>This is not enough for a namespace that enforces the <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted"><code>restricted</code> Pod Security Standard</a>.
+You can add more fields with <code>jobConfig.podSecurityContext</code> and <code>jobConfig.containerSecurityContext</code>.
+MOCO uses your values as the base and only fills in the default fields that you did not set.
+For example, if you set <code>readOnlyRootFilesystem: false</code>, MOCO keeps it.</p>
+<pre><code class="language-yaml">apiVersion: moco.cybozu.com/v1beta2
+kind: BackupPolicy
+metadata:
+  name: daily
+spec:
+  jobConfig:
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+    ...
+</code></pre>
+<p>The same fields are available in <code>MySQLCluster.spec.restore.jobConfig</code> for the restore job.</p>
 <h3 id="credentials-to-access-s3-bucket"><a class="header" href="#credentials-to-access-s3-bucket">Credentials to access S3 bucket</a></h3>
 <p>Depending on your Kubernetes service provider and object storage, there are various ways to give credentials to access the object storage bucket.</p>
 <p>For Amazon’s <a href="https://aws.amazon.com/eks/">Elastic Kubernetes Service (EKS)</a> and S3 users, the easiest way is probably to use <a href="https://aws.github.io/aws-eks-best-practices/security/docs/iam/#iam-roles-for-service-accounts-irsa">IAM Roles for Service Accounts (IRSA)</a>.</p>
