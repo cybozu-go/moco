@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a0074f55.js";
+            window.path_to_searchindex_js = "searchindex-f4a8a5c4.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-4528d509.js"></script>
+        <script src="toc-895408f6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -420,7 +420,7 @@ Available Commands:
 </ol>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="how-to-use-moco"><a class="header" href="#how-to-use-moco">How to use MOCO</a></h1>
-<p>After <a href="#setup">setting up MOCO</a>, you can create MySQL clusters with a custom resource called <a href="#mysqlcluster-v1beta2">MySQLCluster</a>.</p>
+<p>After <a href="#setup">setting up MOCO</a>, you can create MySQL clusters with a custom resource called <a href="#mysqlcluster">MySQLCluster</a>.</p>
 <ul>
 <li><a href="#basics">Basics</a></li>
 <li><a href="#limitations">Limitations</a>
@@ -578,7 +578,7 @@ spec:
 ...
 </code></pre>
 <p>There are other example manifests in <a href="https://github.com/cybozu-go/moco/tree/main/examples"><code>examples</code></a> directory.</p>
-<p>The complete reference of MySQLCluster is <a href="#mysqlcluster-v1beta2"><code>crd_mysqlcluster_v1beta2.md</code></a>.</p>
+<p>The complete reference of MySQLCluster is <a href="#mysqlcluster"><code>crd_v1beta2.md</code></a>.</p>
 <h3 id="creating-a-cluster-that-replicates-data-from-an-external-mysqld"><a class="header" href="#creating-a-cluster-that-replicates-data-from-an-external-mysqld">Creating a cluster that replicates data from an external mysqld</a></h3>
 <p>Let’s call the source mysqld instance <em>donor</em>.</p>
 <p>First, make sure <code>partial_revokes</code> is enabled <strong>on the donor</strong>; Replicating data from the donor with <code>partial_revokes</code> disabled will <a href="https://dev.mysql.com/doc/refman/8.0/en/partial-revokes.html#partial-revokes-replication">result in replication inconsistencies or errors</a> since MOCO uses <code>partial_revokes</code> functionality.</p>
@@ -776,7 +776,7 @@ To remove old backups automatically, you can set a lifecycle configuration to th
 <p>A bucket can be shared safely across multiple MySQLClusters.
 Object keys are prefixed with <code>moco/</code>.</p>
 <h3 id="backuppolicy"><a class="header" href="#backuppolicy">BackupPolicy</a></h3>
-<p><a href="#backuppolicy-v1beta2">BackupPolicy</a> is a custom resource to define a policy for taking backups.</p>
+<p><a href="#backuppolicy-1">BackupPolicy</a> is a custom resource to define a policy for taking backups.</p>
 <p>The following is an example BackupPolicy to take a backup every day and store data in <a href="https://min.io/">MinIO</a>:</p>
 <pre><code class="language-yaml">apiVersion: moco.cybozu.com/v1beta2
 kind: BackupPolicy
@@ -1423,396 +1423,412 @@ Multi-threaded replication will cause the replica to fail to resume after the cr
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="custom-resources"><a class="header" href="#custom-resources">Custom resources</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="mysqlcluster-v1beta2"><a href="#mysqlcluster-v1beta2" class="header">MySQLCluster v1beta2</a></h1>
-<h3 id="custom-resources-1"><a class="header" href="#custom-resources-1">Custom Resources</a></h3>
+<h1 id="api-reference"><a class="header" href="#api-reference">API Reference</a></h1>
+<h2 id="packages"><a class="header" href="#packages">Packages</a></h2>
 <ul>
-<li><a href="#mysqlcluster">MySQLCluster</a></li>
+<li><a href="#mococybozucomv1beta2">moco.cybozu.com/v1beta2</a></li>
 </ul>
-<h3 id="sub-resources"><a class="header" href="#sub-resources">Sub Resources</a></h3>
-<ul>
-<li><a href="#backupstatus">BackupStatus</a></li>
-<li><a href="#mysqlclusterlist">MySQLClusterList</a></li>
-<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
-<li><a href="#mysqlclusterstatus">MySQLClusterStatus</a></li>
-<li><a href="#objectmeta">ObjectMeta</a></li>
-<li><a href="#overwritecontainer">OverwriteContainer</a></li>
-<li><a href="#persistentvolumeclaim">PersistentVolumeClaim</a></li>
-<li><a href="#podtemplatespec">PodTemplateSpec</a></li>
-<li><a href="#reconcileinfo">ReconcileInfo</a></li>
-<li><a href="#restorespec">RestoreSpec</a></li>
-<li><a href="#servicetemplate">ServiceTemplate</a></li>
-<li><a href="#bucketconfig">BucketConfig</a></li>
-<li><a href="#jobconfig">JobConfig</a></li>
-</ul>
-<h4 id="backupstatus"><a class="header" href="#backupstatus">BackupStatus</a></h4>
-<p>BackupStatus represents the status of the last successful backup.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>time</td><td>The time of the backup.  This is used to generate object keys of backup files in a bucket.</td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#Time">metav1.Time</a></td><td>true</td></tr>
-<tr><td>elapsed</td><td>Elapsed is the time spent on the backup.</td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#Duration">metav1.Duration</a></td><td>true</td></tr>
-<tr><td>sourceIndex</td><td>SourceIndex is the ordinal of the backup source instance.</td><td>int</td><td>true</td></tr>
-<tr><td>sourceUUID</td><td>SourceUUID is the <code>server_uuid</code> of the backup source instance.</td><td>string</td><td>true</td></tr>
-<tr><td>uuidSet</td><td>UUIDSet is the <code>server_uuid</code> set of all candidate instances for the backup source.</td><td>map[string]string</td><td>true</td></tr>
-<tr><td>binlogFilename</td><td>BinlogFilename is the binlog filename that the backup source instance was writing to at the backup.</td><td>string</td><td>true</td></tr>
-<tr><td>gtidSet</td><td>GTIDSet is the GTID set of the full dump of database.</td><td>string</td><td>true</td></tr>
-<tr><td>dumpSize</td><td>DumpSize is the size in bytes of a full dump of database stored in an object storage bucket.</td><td>int64</td><td>true</td></tr>
-<tr><td>binlogSize</td><td>BinlogSize is the size in bytes of a tarball of binlog files stored in an object storage bucket.</td><td>int64</td><td>true</td></tr>
-<tr><td>workDirUsage</td><td>WorkDirUsage is the max usage in bytes of the woking directory.</td><td>int64</td><td>true</td></tr>
-<tr><td>warnings</td><td>Warnings are list of warnings from the last backup, if any.</td><td>[]string</td><td>true</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="mysqlcluster"><a class="header" href="#mysqlcluster">MySQLCluster</a></h4>
-<p>MySQLCluster is the Schema for the mysqlclusters API</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>metadata</td><td></td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ObjectMeta">metav1.ObjectMeta</a></td><td>false</td></tr>
-<tr><td>spec</td><td></td><td><a href="#mysqlclusterspec">MySQLClusterSpec</a></td><td>false</td></tr>
-<tr><td>status</td><td></td><td><a href="#mysqlclusterstatus">MySQLClusterStatus</a></td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="mysqlclusterlist"><a class="header" href="#mysqlclusterlist">MySQLClusterList</a></h4>
-<p>MySQLClusterList contains a list of MySQLCluster</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>metadata</td><td></td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ListMeta">metav1.ListMeta</a></td><td>false</td></tr>
-<tr><td>items</td><td></td><td>[]<a href="#mysqlcluster">MySQLCluster</a></td><td>true</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="mysqlclusterspec"><a class="header" href="#mysqlclusterspec">MySQLClusterSpec</a></h4>
-<p>MySQLClusterSpec defines the desired state of MySQLCluster</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>replicas</td><td>Replicas is the number of instances. Available values are positive odd numbers.</td><td>int32</td><td>false</td></tr>
-<tr><td>podTemplate</td><td>PodTemplate is a <code>Pod</code> template for MySQL server container.</td><td><a href="#podtemplatespec">PodTemplateSpec</a></td><td>true</td></tr>
-<tr><td>volumeClaimTemplates</td><td>VolumeClaimTemplates is a list of <code>PersistentVolumeClaim</code> templates for MySQL server container. A claim named "mysql-data" must be included in the list.</td><td>[]<a href="#persistentvolumeclaim">PersistentVolumeClaim</a></td><td>true</td></tr>
-<tr><td>primaryServiceTemplate</td><td>PrimaryServiceTemplate is a <code>Service</code> template for primary.</td><td>*<a href="#servicetemplate">ServiceTemplate</a></td><td>false</td></tr>
-<tr><td>replicaServiceTemplate</td><td>ReplicaServiceTemplate is a <code>Service</code> template for replica.</td><td>*<a href="#servicetemplate">ServiceTemplate</a></td><td>false</td></tr>
-<tr><td>mysqlConfigMapName</td><td>MySQLConfigMapName is a <code>ConfigMap</code> name of MySQL config.</td><td>*string</td><td>false</td></tr>
-<tr><td>replicationSourceSecretName</td><td>ReplicationSourceSecretName is a <code>Secret</code> name which contains replication source info. If this field is given, the <code>MySQLCluster</code> works as an intermediate primary.</td><td>*string</td><td>false</td></tr>
-<tr><td>collectors</td><td>Collectors is the list of collector flag names of mysqld_exporter. If this field is not empty, MOCO adds mysqld_exporter as a sidecar to collect and export mysqld metrics in Prometheus format.\n\nSee https://github.com/prometheus/mysqld_exporter/blob/master/README.md#collector-flags for flag names.\n\nExample: ["engine_innodb_status", "info_schema.innodb_metrics"]</td><td>[]string</td><td>false</td></tr>
-<tr><td>serverIDBase</td><td>ServerIDBase, if set, will become the base number of server-id of each MySQL instance of this cluster.  For example, if this is 100, the server-ids will be 100, 101, 102, and so on. If the field is not given or zero, MOCO automatically sets a random positive integer.</td><td>int32</td><td>false</td></tr>
-<tr><td>maxDelaySeconds</td><td>MaxDelaySeconds configures the readiness probe of mysqld container. For a replica mysqld instance, if it is delayed to apply transactions over this threshold, the mysqld instance will be marked as non-ready. The default is 60 seconds. Setting this field to 0 disables the delay check in the probe.</td><td>*int</td><td>false</td></tr>
-<tr><td>maxDelaySecondsForPodDeletion</td><td>MaxDelaySecondsForPodDeletion configures the maximum allowed replication delay before a Pod deletion is blocked. If the replication delay exceeds this threshold, deletion of the primary pod will be prevented. The default is 0 seconds. Setting this field to 0 disables the delay check for pod deletion.</td><td>int64</td><td>false</td></tr>
-<tr><td>startupWaitSeconds</td><td>StartupWaitSeconds is the maximum duration to wait for <code>mysqld</code> container to start working. The default is 3600 seconds.</td><td>int32</td><td>false</td></tr>
-<tr><td>logRotationSchedule</td><td>LogRotationSchedule specifies the schedule to rotate MySQL logs. If not set, the default is to rotate logs every 5 minutes. See https://pkg.go.dev/github.com/robfig/cron/v3#hdr-CRON_Expression_Format for the field format.</td><td>string</td><td>false</td></tr>
-<tr><td>logRotationSize</td><td>LogRotationSize specifies the size to rotate MySQL logs If not set, size-based log rotation is disabled by default</td><td>int</td><td>false</td></tr>
-<tr><td>backupPolicyName</td><td>The name of BackupPolicy custom resource in the same namespace. If this is set, MOCO creates a CronJob to take backup of this MySQL cluster periodically.</td><td>*string</td><td>false</td></tr>
-<tr><td>restore</td><td>Restore is the specification to perform Point-in-Time-Recovery from existing cluster. If this field is not null, MOCO restores the data as specified and create a new cluster with the data.  This field is not editable.</td><td>*<a href="#restorespec">RestoreSpec</a></td><td>false</td></tr>
-<tr><td>disableSlowQueryLogContainer</td><td>DisableSlowQueryLogContainer controls whether to add a sidecar container named "slow-log" to output slow logs as the containers output. If set to true, the sidecar container and configmap used by the sidecar container are not added. The default is false.</td><td>bool</td><td>false</td></tr>
-<tr><td>slowQueryLogConfigTmpl</td><td>SlowQueryLogConfigTmpl is the template for slow query log configuration file. If this field is null, MOCO uses the default slow query log configuration. <code>{{ .Path }}</code> will be replaced with the path to the slow query log file.</td><td>*string</td><td>false</td></tr>
-<tr><td>agentUseLocalhost</td><td>AgentUseLocalhost configures the mysqld interface to bind and be accessed over localhost instead of pod name. During container init moco-agent will set mysql admin interface is bound to localhost. The moco-agent will also communicate with mysqld over localhost when acting as a sidecar.</td><td>bool</td><td>false</td></tr>
-<tr><td>initializeTimezoneData</td><td>InitializeTimezoneData controls whether the init container should populate the timezone data. If set to true, the init container will load timezone data into MySQL. The default is false.</td><td>bool</td><td>false</td></tr>
-<tr><td>offline</td><td>Offline sets the cluster offline, releasing compute resources. Data is not removed.</td><td>bool</td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="mysqlclusterstatus"><a class="header" href="#mysqlclusterstatus">MySQLClusterStatus</a></h4>
-<p>MySQLClusterStatus defines the observed state of MySQLCluster</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>conditions</td><td>Conditions is an array of conditions.</td><td>[]<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#Condition">metav1.Condition</a></td><td>false</td></tr>
-<tr><td>currentPrimaryIndex</td><td>CurrentPrimaryIndex is the index of the current primary Pod in StatefulSet. Initially, this is zero.</td><td>int</td><td>true</td></tr>
-<tr><td>syncedReplicas</td><td>SyncedReplicas is the number of synced instances including the primary.</td><td>int</td><td>false</td></tr>
-<tr><td>errantReplicas</td><td>ErrantReplicas is the number of instances that have errant transactions.</td><td>int</td><td>false</td></tr>
-<tr><td>errantReplicaList</td><td>ErrantReplicaList is the list of indices of errant replicas.</td><td>[]int</td><td>false</td></tr>
-<tr><td>backup</td><td>Backup is the status of the last successful backup.</td><td><a href="#backupstatus">BackupStatus</a></td><td>true</td></tr>
-<tr><td>restoredTime</td><td>RestoredTime is the time when the cluster data is restored.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#Time">metav1.Time</a></td><td>false</td></tr>
-<tr><td>cloned</td><td>Cloned indicates if the initial cloning from an external source has been completed.</td><td>bool</td><td>false</td></tr>
-<tr><td>reconcileInfo</td><td>ReconcileInfo represents version information for reconciler.</td><td><a href="#reconcileinfo">ReconcileInfo</a></td><td>true</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="objectmeta"><a class="header" href="#objectmeta">ObjectMeta</a></h4>
-<p>ObjectMeta is metadata of objects. This is partially copied from metav1.ObjectMeta.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>name</td><td>Name is the name of the object.</td><td>string</td><td>false</td></tr>
-<tr><td>labels</td><td>Labels is a map of string keys and values.</td><td>map[string]string</td><td>false</td></tr>
-<tr><td>annotations</td><td>Annotations is a map of string keys and values.</td><td>map[string]string</td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="overwritecontainer"><a class="header" href="#overwritecontainer">OverwriteContainer</a></h4>
-<p>OverwriteContainer defines the container spec used for overwriting. For more information, please read the following documentation. https://cybozu-go.github.io/moco/customize-system-container.html</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>name</td><td>Name of the container to overwrite.</td><td><a href="https://pkg.go.dev/github.com/cybozu-go/moco/api/v1beta2#OverwriteableContainerName">OverwriteableContainerName</a></td><td>true</td></tr>
-<tr><td>resources</td><td>Resources is the container resource to be overwritten.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#ResourceRequirementsApplyConfiguration">ResourceRequirementsApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>securityContext</td><td>SecurityContext is the container SecurityContext to be overwritten.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="persistentvolumeclaim"><a class="header" href="#persistentvolumeclaim">PersistentVolumeClaim</a></h4>
-<p>PersistentVolumeClaim is a user’s request for and claim to a persistent volume. This is slightly modified from corev1.PersistentVolumeClaim.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>metadata</td><td>Standard object’s metadata.</td><td><a href="#objectmeta">ObjectMeta</a></td><td>true</td></tr>
-<tr><td>spec</td><td>Spec defines the desired characteristics of a volume requested by a pod author.</td><td><a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PersistentVolumeClaimSpecApplyConfiguration">PersistentVolumeClaimSpecApplyConfiguration</a></td><td>true</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="podtemplatespec"><a class="header" href="#podtemplatespec">PodTemplateSpec</a></h4>
-<p>PodTemplateSpec describes the data a pod should have when created from a template. This is slightly modified from corev1.PodTemplateSpec.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>metadata</td><td>Standard object’s metadata.  The name in this metadata is ignored.</td><td><a href="#objectmeta">ObjectMeta</a></td><td>false</td></tr>
-<tr><td>spec</td><td>Specification of the desired behavior of the pod. The name of the MySQL server container in this spec must be <code>mysqld</code>.</td><td><a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PodSpecApplyConfiguration">PodSpecApplyConfiguration</a></td><td>true</td></tr>
-<tr><td>overwriteContainers</td><td>OverwriteContainers overwrites the container definitions provided by default by the system.</td><td>[]<a href="#overwritecontainer">OverwriteContainer</a></td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="reconcileinfo"><a class="header" href="#reconcileinfo">ReconcileInfo</a></h4>
-<p>ReconcileInfo is the type to record the last reconciliation information.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>generation</td><td>Generation is the <code>metadata.generation</code> value of the last reconciliation. See also https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#status-subresource</td><td>int64</td><td>false</td></tr>
-<tr><td>reconcileVersion</td><td>ReconcileVersion is the version of the operator reconciler.</td><td>int</td><td>true</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="restorespec"><a class="header" href="#restorespec">RestoreSpec</a></h4>
-<p>RestoreSpec represents a set of parameters for Point-in-Time Recovery.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>sourceName</td><td>SourceName is the name of the source <code>MySQLCluster</code>.</td><td>string</td><td>true</td></tr>
-<tr><td>sourceNamespace</td><td>SourceNamespace is the namespace of the source <code>MySQLCluster</code>.</td><td>string</td><td>true</td></tr>
-<tr><td>restorePoint</td><td>RestorePoint is the target date and time to restore data. The format is RFC3339.  e.g. "2006-01-02T15:04:05Z"</td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#Time">metav1.Time</a></td><td>true</td></tr>
-<tr><td>jobConfig</td><td>Specifies parameters for restore Pod.</td><td><a href="#jobconfig">JobConfig</a></td><td>true</td></tr>
-<tr><td>schema</td><td>Schema is the name of the schema to restore. If empty, all schemas are restored. This is used for <code>mysqlbinlog</code> option <code>--database</code>. Thus, this option changes behavior depending on binlog_format. For more information, please read the following documentation. https://dev.mysql.com/doc/refman/8.4/en/mysqlbinlog.html#option_mysqlbinlog_database NOTE: Restore will fail if any user holds privileges on tables outside the target schema.</td><td>string</td><td>false</td></tr>
-<tr><td>users</td><td>Users is the name of the comma separated users to restore. example: "user1@%,user2@host,user3" If empty, all users are restored. This is used for <code>mysqlsh load-dump utility</code> option <code>--includeUsers</code>. For more information, please read the following documentation. https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-load-dump.html#mysql-shell-utilities-load-dump-opt-filtering</td><td>string</td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="servicetemplate"><a class="header" href="#servicetemplate">ServiceTemplate</a></h4>
-<p>ServiceTemplate defines the desired spec and annotations of Service</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>metadata</td><td>Standard object’s metadata.  Only <code>annotations</code> and <code>labels</code> are valid.</td><td><a href="#objectmeta">ObjectMeta</a></td><td>false</td></tr>
-<tr><td>spec</td><td>Spec is the ServiceSpec</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#ServiceSpecApplyConfiguration">ServiceSpecApplyConfiguration</a></td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="bucketconfig"><a class="header" href="#bucketconfig">BucketConfig</a></h4>
-<p>BucketConfig is a set of parameter to access an object storage bucket.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>bucketName</td><td>The name of the bucket</td><td>string</td><td>true</td></tr>
-<tr><td>region</td><td>The region of the bucket. This can also be set through <code>AWS_REGION</code> environment variable.</td><td>string</td><td>false</td></tr>
-<tr><td>endpointURL</td><td>The API endpoint URL.  Set this for non-S3 object storages.</td><td>string</td><td>false</td></tr>
-<tr><td>usePathStyle</td><td>Allows you to enable the client to use path-style addressing, i.e., https?://ENDPOINT/BUCKET/KEY. By default, a virtual-host addressing is used (https?://BUCKET.ENDPOINT/KEY).</td><td>bool</td><td>false</td></tr>
-<tr><td>backendType</td><td>BackendType is an identifier for the object storage to be used.</td><td>string</td><td>false</td></tr>
-<tr><td>caCert</td><td>Path to SSL CA certificate file used in addition to system default.</td><td>string</td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<h4 id="jobconfig"><a class="header" href="#jobconfig">JobConfig</a></h4>
-<p>JobConfig is a set of parameters for backup and restore job Pods.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
-</thead>
-<tbody>
-<tr><td>serviceAccountName</td><td>ServiceAccountName specifies the ServiceAccount to run the Pod.</td><td>string</td><td>true</td></tr>
-<tr><td>bucketConfig</td><td>Specifies how to access an object storage bucket.</td><td><a href="#bucketconfig">BucketConfig</a></td><td>true</td></tr>
-<tr><td>workVolume</td><td>WorkVolume is the volume source for the working directory. Since the backup or restore task can use a lot of bytes in the working directory, You should always give a volume with enough capacity.\n\nThe recommended volume source is a generic ephemeral volume. https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes</td><td><a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#VolumeSourceApplyConfiguration">VolumeSourceApplyConfiguration</a></td><td>true</td></tr>
-<tr><td>threads</td><td>Threads is the number of threads used for backup or restoration.</td><td>int</td><td>false</td></tr>
-<tr><td>cpu</td><td>CPU is the amount of CPU requested for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>maxCpu</td><td>MaxCPU is the amount of maximum CPU for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>memory</td><td>Memory is the amount of memory requested for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>maxMemory</td><td>MaxMemory is the amount of maximum memory for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>envFrom</td><td>List of sources to populate environment variables in the container. The keys defined within a source must be a C_IDENTIFIER. All invalid keys will be reported as an event when the container is starting. When a key exists in multiple sources, the value associated with the last source will take precedence. Values defined by an Env with a duplicate key will take precedence.\n\nYou can configure S3 bucket access parameters through environment variables. See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td>[]<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#EnvFromSourceApplyConfiguration">EnvFromSourceApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>env</td><td>List of environment variables to set in the container.\n\nYou can configure S3 bucket access parameters through environment variables. See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td>[]<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#EnvVarApplyConfiguration">EnvVarApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>affinity</td><td>If specified, the pod’s scheduling constraints.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#AffinityApplyConfiguration">AffinityApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>tolerations</td><td>If specified, the pod’s tolerations.</td><td>[]TolerationApplyConfiguration</td><td>false</td></tr>
-<tr><td>nodeSelector</td><td>NodeSelector is a selector which must be true for the pod to fit on a node.</td><td>map[string]string</td><td>false</td></tr>
-<tr><td>volumes</td><td>Volumes defines the list of volumes that can be mounted by containers in the Pod.</td><td>[]VolumeApplyConfiguration</td><td>false</td></tr>
-<tr><td>volumeMounts</td><td>VolumeMounts describes a list of volume mounts that are to be mounted in a container.</td><td>[]VolumeMountApplyConfiguration</td><td>false</td></tr>
-<tr><td>imagePullSecrets</td><td>ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling backup and restore job images. This applies specifically to the backup CronJob and restore Job Pods. To configure imagePullSecrets for the MySQLCluster’s StatefulSet Pods, use <code>podTemplate.spec.imagePullSecrets</code> instead.</td><td>[]LocalObjectReferenceApplyConfiguration</td><td>false</td></tr>
-<tr><td>podSecurityContext</td><td>PodSecurityContext holds pod-level security attributes for the backup and restore job Pods. Fields that are not set are filled with MOCO’s defaults (<code>fsGroup</code> and <code>fsGroupChangePolicy</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PodSecurityContextApplyConfiguration">PodSecurityContextApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>containerSecurityContext</td><td>ContainerSecurityContext holds the security configuration for the backup and restore containers. Fields that are not set are filled with MOCO’s defaults (<code>readOnlyRootFilesystem</code>, <code>runAsUser</code>, and <code>runAsGroup</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
-</tbody>
-</table>
-</div>
-<p><a href="#custom-resources-1">Back to Custom Resources</a></p>
-<div style="break-before: page; page-break-before: always;"></div>
-<h1 id="backuppolicy-v1beta2"><a href="#backuppolicy-v1beta2" class="header">BackupPolicy v1beta2</a></h1>
-<h3 id="custom-resources-2"><a class="header" href="#custom-resources-2">Custom Resources</a></h3>
+<h2 id="mococybozucomv1beta2"><a class="header" href="#mococybozucomv1beta2">moco.cybozu.com/v1beta2</a></h2>
+<p>Package v1beta2 contains API Schema definitions for the moco.cybozu.com v1beta2 API group</p>
+<h3 id="resource-types"><a class="header" href="#resource-types">Resource Types</a></h3>
 <ul>
 <li><a href="#backuppolicy-1">BackupPolicy</a></li>
-</ul>
-<h3 id="sub-resources-1"><a class="header" href="#sub-resources-1">Sub Resources</a></h3>
-<ul>
 <li><a href="#backuppolicylist">BackupPolicyList</a></li>
-<li><a href="#backuppolicyspec">BackupPolicySpec</a></li>
-<li><a href="#bucketconfig-1">BucketConfig</a></li>
-<li><a href="#jobconfig-1">JobConfig</a></li>
+<li><a href="#mysqlcluster">MySQLCluster</a></li>
+<li><a href="#mysqlclusterlist">MySQLClusterList</a></li>
 </ul>
 <h4 id="backuppolicy-1"><a class="header" href="#backuppolicy-1">BackupPolicy</a></h4>
 <p>BackupPolicy is a namespaced resource that should be referenced from MySQLCluster.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#backuppolicylist">BackupPolicyList</a></li>
+</ul>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
 </thead>
 <tbody>
-<tr><td>metadata</td><td></td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ObjectMeta">metav1.ObjectMeta</a></td><td>false</td></tr>
-<tr><td>spec</td><td></td><td><a href="#backuppolicyspec">BackupPolicySpec</a></td><td>true</td></tr>
+<tr><td><code>apiVersion</code> <em>string</em></td><td><code>moco.cybozu.com/v1beta2</code></td><td></td><td></td></tr>
+<tr><td><code>kind</code> <em>string</em></td><td><code>BackupPolicy</code></td><td></td><td></td></tr>
+<tr><td><code>metadata</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#objectmeta-v1-meta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td></td></tr>
+<tr><td><code>spec</code> <em><a href="#backuppolicyspec">BackupPolicySpec</a></em></td><td></td><td></td><td></td></tr>
 </tbody>
 </table>
 </div>
-<p><a href="#custom-resources-2">Back to Custom Resources</a></p>
 <h4 id="backuppolicylist"><a class="header" href="#backuppolicylist">BackupPolicyList</a></h4>
 <p>BackupPolicyList contains a list of BackupPolicy</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
 </thead>
 <tbody>
-<tr><td>metadata</td><td></td><td><a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ListMeta">metav1.ListMeta</a></td><td>false</td></tr>
-<tr><td>items</td><td></td><td>[]<a href="#backuppolicy-1">BackupPolicy</a></td><td>true</td></tr>
+<tr><td><code>apiVersion</code> <em>string</em></td><td><code>moco.cybozu.com/v1beta2</code></td><td></td><td></td></tr>
+<tr><td><code>kind</code> <em>string</em></td><td><code>BackupPolicyList</code></td><td></td><td></td></tr>
+<tr><td><code>metadata</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#listmeta-v1-meta">ListMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td></td></tr>
+<tr><td><code>items</code> <em><a href="#backuppolicy-1">BackupPolicy</a> array</em></td><td></td><td></td><td></td></tr>
 </tbody>
 </table>
 </div>
-<p><a href="#custom-resources-2">Back to Custom Resources</a></p>
 <h4 id="backuppolicyspec"><a class="header" href="#backuppolicyspec">BackupPolicySpec</a></h4>
-<p>BackupPolicySpec defines the configuration items for MySQLCluster backup.\n\nThe following fields will be copied to CronJob.spec:\n\n- Schedule - TimeZone - StartingDeadlineSeconds - ConcurrencyPolicy - SuccessfulJobsHistoryLimit - FailedJobsHistoryLimit\n\nThe following fields will be copied to CronJob.spec.jobTemplate.\n\n- ActiveDeadlineSeconds - BackoffLimit</p>
+<p>BackupPolicySpec defines the configuration items for MySQLCluster backup.</p>
+<p>The following fields will be copied to CronJob.spec:</p>
+<ul>
+<li>Schedule</li>
+<li>TimeZone</li>
+<li>StartingDeadlineSeconds</li>
+<li>ConcurrencyPolicy</li>
+<li>SuccessfulJobsHistoryLimit</li>
+<li>FailedJobsHistoryLimit</li>
+</ul>
+<p>The following fields will be copied to CronJob.spec.jobTemplate.</p>
+<ul>
+<li>ActiveDeadlineSeconds</li>
+<li>BackoffLimit</li>
+</ul>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#backuppolicy-1">BackupPolicy</a></li>
+</ul>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
 </thead>
 <tbody>
-<tr><td>schedule</td><td>The schedule in Cron format for periodic backups. See https://en.wikipedia.org/wiki/Cron</td><td>string</td><td>true</td></tr>
-<tr><td>timeZone</td><td>The time zone name for the given schedule, see https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. If not specified, this defaults to the time zone of the kube-controller-manager process (native Kubernetes CronJob behavior). More information can be found in https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#time-zones</td><td>*string</td><td>false</td></tr>
-<tr><td>jobConfig</td><td>Specifies parameters for backup Pod.</td><td><a href="#jobconfig-1">JobConfig</a></td><td>true</td></tr>
-<tr><td>startingDeadlineSeconds</td><td>Optional deadline in seconds for starting the job if it misses scheduled time for any reason.  Missed jobs executions will be counted as failed ones.</td><td>*int64</td><td>false</td></tr>
-<tr><td>concurrencyPolicy</td><td>Specifies how to treat concurrent executions of a Job. Valid values are: - "Allow" (default): allows CronJobs to run concurrently; - "Forbid": forbids concurrent runs, skipping next run if previous run hasn’t finished yet; - "Replace": cancels currently running job and replaces it with a new one</td><td><a href="https://pkg.go.dev/k8s.io/api/batch/v1#ConcurrencyPolicy">batchv1.ConcurrencyPolicy</a></td><td>false</td></tr>
-<tr><td>activeDeadlineSeconds</td><td>Specifies the duration in seconds relative to the startTime that the job may be continuously active before the system tries to terminate it; value must be positive integer. If a Job is suspended (at creation or through an update), this timer will effectively be stopped and reset when the Job is resumed again.</td><td>*int64</td><td>false</td></tr>
-<tr><td>backoffLimit</td><td>Specifies the number of retries before marking this job failed. Defaults to 6</td><td>*int32</td><td>false</td></tr>
-<tr><td>successfulJobsHistoryLimit</td><td>The number of successful finished jobs to retain. This is a pointer to distinguish between explicit zero and not specified. Defaults to 3.</td><td>*int32</td><td>false</td></tr>
-<tr><td>failedJobsHistoryLimit</td><td>The number of failed finished jobs to retain. This is a pointer to distinguish between explicit zero and not specified. Defaults to 1.</td><td>*int32</td><td>false</td></tr>
+<tr><td><code>schedule</code> <em>string</em></td><td>The schedule in Cron format for periodic backups.<br />See https://en.wikipedia.org/wiki/Cron</td><td></td><td></td></tr>
+<tr><td><code>timeZone</code> <em>string</em></td><td>The time zone name for the given schedule, see https://en.wikipedia.org/wiki/List_of_tz_database_time_zones.<br />If not specified, this defaults to the time zone of the kube-controller-manager process (native Kubernetes CronJob behavior).<br />More information can be found in https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#time-zones</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>jobConfig</code> <em><a href="#jobconfig">JobConfig</a></em></td><td>Specifies parameters for backup Pod.</td><td></td><td></td></tr>
+<tr><td><code>startingDeadlineSeconds</code> <em>integer</em></td><td>Optional deadline in seconds for starting the job if it misses scheduled<br />time for any reason.  Missed jobs executions will be counted as failed ones.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>concurrencyPolicy</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#concurrencypolicy-v1-batch">ConcurrencyPolicy</a></em></td><td>Specifies how to treat concurrent executions of a Job.<br />Valid values are:<br />- “Allow” (default): allows CronJobs to run concurrently;<br />- “Forbid”: forbids concurrent runs, skipping next run if previous run hasn’t finished yet;<br />- “Replace”: cancels currently running job and replaces it with a new one</td><td>Allow</td><td>Enum: [Allow Forbid Replace] <br />Optional: {} <br /></td></tr>
+<tr><td><code>activeDeadlineSeconds</code> <em>integer</em></td><td>Specifies the duration in seconds relative to the startTime that the job<br />may be continuously active before the system tries to terminate it; value<br />must be positive integer. If a Job is suspended (at creation or through an<br />update), this timer will effectively be stopped and reset when the Job is<br />resumed again.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>backoffLimit</code> <em>integer</em></td><td>Specifies the number of retries before marking this job failed.<br />Defaults to 6</td><td></td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
+<tr><td><code>successfulJobsHistoryLimit</code> <em>integer</em></td><td>The number of successful finished jobs to retain.<br />This is a pointer to distinguish between explicit zero and not specified.<br />Defaults to 3.</td><td></td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
+<tr><td><code>failedJobsHistoryLimit</code> <em>integer</em></td><td>The number of failed finished jobs to retain.<br />This is a pointer to distinguish between explicit zero and not specified.<br />Defaults to 1.</td><td></td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
 </tbody>
 </table>
 </div>
-<p><a href="#custom-resources-2">Back to Custom Resources</a></p>
-<h4 id="bucketconfig-1"><a class="header" href="#bucketconfig-1">BucketConfig</a></h4>
+<h4 id="backupstatus"><a class="header" href="#backupstatus">BackupStatus</a></h4>
+<p>BackupStatus represents the status of the last successful backup.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterstatus">MySQLClusterStatus</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>time</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta">Time</a></em></td><td>The time of the backup.  This is used to generate object keys of backup files in a bucket.</td><td></td><td></td></tr>
+<tr><td><code>elapsed</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta">Duration</a></em></td><td>Elapsed is the time spent on the backup.</td><td></td><td></td></tr>
+<tr><td><code>sourceIndex</code> <em>integer</em></td><td>SourceIndex is the ordinal of the backup source instance.</td><td></td><td></td></tr>
+<tr><td><code>sourceUUID</code> <em>string</em></td><td>SourceUUID is the <code>server_uuid</code> of the backup source instance.</td><td></td><td></td></tr>
+<tr><td><code>uuidSet</code> <em>object (keys:string, values:string)</em></td><td>UUIDSet is the <code>server_uuid</code> set of all candidate instances for the backup source.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>binlogFilename</code> <em>string</em></td><td>BinlogFilename is the binlog filename that the backup source instance was writing to<br />at the backup.</td><td></td><td></td></tr>
+<tr><td><code>gtidSet</code> <em>string</em></td><td>GTIDSet is the GTID set of the full dump of database.</td><td></td><td></td></tr>
+<tr><td><code>dumpSize</code> <em>integer</em></td><td>DumpSize is the size in bytes of a full dump of database stored in an object storage bucket.</td><td></td><td></td></tr>
+<tr><td><code>binlogSize</code> <em>integer</em></td><td>BinlogSize is the size in bytes of a tarball of binlog files stored in an object storage bucket.</td><td></td><td></td></tr>
+<tr><td><code>workDirUsage</code> <em>integer</em></td><td>WorkDirUsage is the max usage in bytes of the woking directory.</td><td></td><td></td></tr>
+<tr><td><code>warnings</code> <em>string array</em></td><td>Warnings are list of warnings from the last backup, if any.</td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="bucketconfig"><a class="header" href="#bucketconfig">BucketConfig</a></h4>
 <p>BucketConfig is a set of parameter to access an object storage bucket.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#jobconfig">JobConfig</a></li>
+</ul>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
 </thead>
 <tbody>
-<tr><td>bucketName</td><td>The name of the bucket</td><td>string</td><td>true</td></tr>
-<tr><td>region</td><td>The region of the bucket. This can also be set through <code>AWS_REGION</code> environment variable.</td><td>string</td><td>false</td></tr>
-<tr><td>endpointURL</td><td>The API endpoint URL.  Set this for non-S3 object storages.</td><td>string</td><td>false</td></tr>
-<tr><td>usePathStyle</td><td>Allows you to enable the client to use path-style addressing, i.e., https?://ENDPOINT/BUCKET/KEY. By default, a virtual-host addressing is used (https?://BUCKET.ENDPOINT/KEY).</td><td>bool</td><td>false</td></tr>
-<tr><td>backendType</td><td>BackendType is an identifier for the object storage to be used.</td><td>string</td><td>false</td></tr>
-<tr><td>caCert</td><td>Path to SSL CA certificate file used in addition to system default.</td><td>string</td><td>false</td></tr>
+<tr><td><code>bucketName</code> <em>string</em></td><td>The name of the bucket</td><td></td><td>MinLength: 1 <br /></td></tr>
+<tr><td><code>region</code> <em>string</em></td><td>The region of the bucket.<br />This can also be set through <code>AWS_REGION</code> environment variable.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>endpointURL</code> <em>string</em></td><td>The API endpoint URL.  Set this for non-S3 object storages.</td><td></td><td>Pattern: <code>^https?://.*</code> <br />Optional: {} <br /></td></tr>
+<tr><td><code>usePathStyle</code> <em>boolean</em></td><td>Allows you to enable the client to use path-style addressing, i.e.,<br />https?://ENDPOINT/BUCKET/KEY. By default, a virtual-host addressing<br />is used (https?://BUCKET.ENDPOINT/KEY).</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>backendType</code> <em>string</em></td><td>BackendType is an identifier for the object storage to be used.</td><td>s3</td><td>Enum: [s3 gcs azure] <br />Optional: {} <br /></td></tr>
+<tr><td><code>caCert</code> <em>string</em></td><td>Path to SSL CA certificate file used in addition to system default.</td><td></td><td>Optional: {} <br /></td></tr>
 </tbody>
 </table>
 </div>
-<p><a href="#custom-resources-2">Back to Custom Resources</a></p>
-<h4 id="jobconfig-1"><a class="header" href="#jobconfig-1">JobConfig</a></h4>
+<h4 id="jobconfig"><a class="header" href="#jobconfig">JobConfig</a></h4>
 <p>JobConfig is a set of parameters for backup and restore job Pods.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#backuppolicyspec">BackupPolicySpec</a></li>
+<li><a href="#restorespec">RestoreSpec</a></li>
+</ul>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th><th>Scheme</th><th>Required</th></tr>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
 </thead>
 <tbody>
-<tr><td>serviceAccountName</td><td>ServiceAccountName specifies the ServiceAccount to run the Pod.</td><td>string</td><td>true</td></tr>
-<tr><td>bucketConfig</td><td>Specifies how to access an object storage bucket.</td><td><a href="#bucketconfig-1">BucketConfig</a></td><td>true</td></tr>
-<tr><td>workVolume</td><td>WorkVolume is the volume source for the working directory. Since the backup or restore task can use a lot of bytes in the working directory, You should always give a volume with enough capacity.\n\nThe recommended volume source is a generic ephemeral volume. https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes</td><td><a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#VolumeSourceApplyConfiguration">VolumeSourceApplyConfiguration</a></td><td>true</td></tr>
-<tr><td>threads</td><td>Threads is the number of threads used for backup or restoration.</td><td>int</td><td>false</td></tr>
-<tr><td>cpu</td><td>CPU is the amount of CPU requested for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>maxCpu</td><td>MaxCPU is the amount of maximum CPU for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>memory</td><td>Memory is the amount of memory requested for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>maxMemory</td><td>MaxMemory is the amount of maximum memory for the Pod.</td><td>*<a href="https://pkg.go.dev/k8s.io/apimachinery/pkg/api/resource#Quantity">resource.Quantity</a></td><td>false</td></tr>
-<tr><td>envFrom</td><td>List of sources to populate environment variables in the container. The keys defined within a source must be a C_IDENTIFIER. All invalid keys will be reported as an event when the container is starting. When a key exists in multiple sources, the value associated with the last source will take precedence. Values defined by an Env with a duplicate key will take precedence.\n\nYou can configure S3 bucket access parameters through environment variables. See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td>[]<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#EnvFromSourceApplyConfiguration">EnvFromSourceApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>env</td><td>List of environment variables to set in the container.\n\nYou can configure S3 bucket access parameters through environment variables. See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td>[]<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#EnvVarApplyConfiguration">EnvVarApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>affinity</td><td>If specified, the pod’s scheduling constraints.</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#AffinityApplyConfiguration">AffinityApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>tolerations</td><td>If specified, the pod’s tolerations.</td><td>[]TolerationApplyConfiguration</td><td>false</td></tr>
-<tr><td>nodeSelector</td><td>NodeSelector is a selector which must be true for the pod to fit on a node.</td><td>map[string]string</td><td>false</td></tr>
-<tr><td>volumes</td><td>Volumes defines the list of volumes that can be mounted by containers in the Pod.</td><td>[]VolumeApplyConfiguration</td><td>false</td></tr>
-<tr><td>volumeMounts</td><td>VolumeMounts describes a list of volume mounts that are to be mounted in a container.</td><td>[]VolumeMountApplyConfiguration</td><td>false</td></tr>
-<tr><td>imagePullSecrets</td><td>ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling backup and restore job images. This applies specifically to the backup CronJob and restore Job Pods. To configure imagePullSecrets for the MySQLCluster’s StatefulSet Pods, use <code>podTemplate.spec.imagePullSecrets</code> instead.</td><td>[]LocalObjectReferenceApplyConfiguration</td><td>false</td></tr>
-<tr><td>podSecurityContext</td><td>PodSecurityContext holds pod-level security attributes for the backup and restore job Pods. Fields that are not set are filled with MOCO’s defaults (<code>fsGroup</code> and <code>fsGroupChangePolicy</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#PodSecurityContextApplyConfiguration">PodSecurityContextApplyConfiguration</a></td><td>false</td></tr>
-<tr><td>containerSecurityContext</td><td>ContainerSecurityContext holds the security configuration for the backup and restore containers. Fields that are not set are filled with MOCO’s defaults (<code>readOnlyRootFilesystem</code>, <code>runAsUser</code>, and <code>runAsGroup</code>).</td><td>*<a href="https://pkg.go.dev/k8s.io/client-go/applyconfigurations/core/v1#SecurityContextApplyConfiguration">SecurityContextApplyConfiguration</a></td><td>false</td></tr>
+<tr><td><code>serviceAccountName</code> <em>string</em></td><td>ServiceAccountName specifies the ServiceAccount to run the Pod.</td><td></td><td>MinLength: 1 <br /></td></tr>
+<tr><td><code>bucketConfig</code> <em><a href="#bucketconfig">BucketConfig</a></em></td><td>Specifies how to access an object storage bucket.</td><td></td><td></td></tr>
+<tr><td><code>workVolume</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#volume-v1-core">VolumeSourceApplyConfiguration</a></em></td><td>WorkVolume is the volume source for the working directory.<br />Since the backup or restore task can use a lot of bytes in the working directory,<br />You should always give a volume with enough capacity.<br />The recommended volume source is a generic ephemeral volume.<br />https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes</td><td></td><td></td></tr>
+<tr><td><code>threads</code> <em>integer</em></td><td>Threads is the number of threads used for backup or restoration.</td><td>4</td><td>Minimum: 1 <br />Optional: {} <br /></td></tr>
+<tr><td><code>cpu</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#quantity-resource-api">Quantity</a></em></td><td>CPU is the amount of CPU requested for the Pod.</td><td>4</td><td>Optional: {} <br /></td></tr>
+<tr><td><code>maxCpu</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#quantity-resource-api">Quantity</a></em></td><td>MaxCPU is the amount of maximum CPU for the Pod.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>memory</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#quantity-resource-api">Quantity</a></em></td><td>Memory is the amount of memory requested for the Pod.</td><td>4Gi</td><td>Optional: {} <br /></td></tr>
+<tr><td><code>maxMemory</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#quantity-resource-api">Quantity</a></em></td><td>MaxMemory is the amount of maximum memory for the Pod.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>envFrom</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#envfromsource-v1-core">EnvFromSourceApplyConfiguration</a> array</em></td><td>List of sources to populate environment variables in the container.<br />The keys defined within a source must be a C_IDENTIFIER. All invalid keys<br />will be reported as an event when the container is starting. When a key exists in multiple<br />sources, the value associated with the last source will take precedence.<br />Values defined by an Env with a duplicate key will take precedence.<br />You can configure S3 bucket access parameters through environment variables.<br />See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>env</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#envvar-v1-core">EnvVarApplyConfiguration</a> array</em></td><td>List of environment variables to set in the container.<br />You can configure S3 bucket access parameters through environment variables.<br />See https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/config#EnvConfig</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>affinity</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#affinity-v1-core">AffinityApplyConfiguration</a></em></td><td>If specified, the pod’s scheduling constraints.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>tolerations</code> <em><a href="#tolerationapplyconfiguration">TolerationApplyConfiguration</a> array</em></td><td>If specified, the pod’s tolerations.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>nodeSelector</code> <em>object (keys:string, values:string)</em></td><td>NodeSelector is a selector which must be true for the pod to fit on a node.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>volumes</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#volume-v1-core">VolumeApplyConfiguration</a> array</em></td><td>Volumes defines the list of volumes that can be mounted by containers in the Pod.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>volumeMounts</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#volumemount-v1-core">VolumeMountApplyConfiguration</a> array</em></td><td>VolumeMounts describes a list of volume mounts that are to be mounted in a container.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>imagePullSecrets</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#localobjectreference-v1-core">LocalObjectReferenceApplyConfiguration</a> array</em></td><td>ImagePullSecrets is a list of references to secrets in the same namespace to use for pulling<br />backup and restore job images. This applies specifically to the backup CronJob and restore Job Pods.<br />To configure imagePullSecrets for the MySQLCluster’s StatefulSet Pods, use <code>podTemplate.spec.imagePullSecrets</code> instead.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>podSecurityContext</code> <em><a href="#podsecuritycontextapplyconfiguration">PodSecurityContextApplyConfiguration</a></em></td><td>PodSecurityContext holds pod-level security attributes for the backup and restore job Pods.<br />Fields that are not set are filled with MOCO’s defaults (<code>fsGroup</code> and <code>fsGroupChangePolicy</code>).</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>containerSecurityContext</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#securitycontext-v1-core">SecurityContextApplyConfiguration</a></em></td><td>ContainerSecurityContext holds the security configuration for the backup and restore containers.<br />Fields that are not set are filled with MOCO’s defaults (<code>readOnlyRootFilesystem</code>,<br /><code>runAsUser</code>, and <code>runAsGroup</code>).</td><td></td><td>Optional: {} <br /></td></tr>
 </tbody>
 </table>
 </div>
-<p><a href="#custom-resources-2">Back to Custom Resources</a></p>
+<h4 id="mysqlcluster"><a class="header" href="#mysqlcluster">MySQLCluster</a></h4>
+<p>MySQLCluster is the Schema for the mysqlclusters API</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterlist">MySQLClusterList</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>apiVersion</code> <em>string</em></td><td><code>moco.cybozu.com/v1beta2</code></td><td></td><td></td></tr>
+<tr><td><code>kind</code> <em>string</em></td><td><code>MySQLCluster</code></td><td></td><td></td></tr>
+<tr><td><code>metadata</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#objectmeta-v1-meta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td></td></tr>
+<tr><td><code>spec</code> <em><a href="#mysqlclusterspec">MySQLClusterSpec</a></em></td><td></td><td></td><td></td></tr>
+<tr><td><code>status</code> <em><a href="#mysqlclusterstatus">MySQLClusterStatus</a></em></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="mysqlclusterlist"><a class="header" href="#mysqlclusterlist">MySQLClusterList</a></h4>
+<p>MySQLClusterList contains a list of MySQLCluster</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>apiVersion</code> <em>string</em></td><td><code>moco.cybozu.com/v1beta2</code></td><td></td><td></td></tr>
+<tr><td><code>kind</code> <em>string</em></td><td><code>MySQLClusterList</code></td><td></td><td></td></tr>
+<tr><td><code>metadata</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#listmeta-v1-meta">ListMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td></td></tr>
+<tr><td><code>items</code> <em><a href="#mysqlcluster">MySQLCluster</a> array</em></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="mysqlclusterspec"><a class="header" href="#mysqlclusterspec">MySQLClusterSpec</a></h4>
+<p>MySQLClusterSpec defines the desired state of MySQLCluster</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlcluster">MySQLCluster</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>replicas</code> <em>integer</em></td><td>Replicas is the number of instances. Available values are positive odd numbers.</td><td>1</td><td>Optional: {} <br /></td></tr>
+<tr><td><code>podTemplate</code> <em><a href="#podtemplatespec">PodTemplateSpec</a></em></td><td>PodTemplate is a <code>Pod</code> template for MySQL server container.</td><td></td><td></td></tr>
+<tr><td><code>volumeClaimTemplates</code> <em><a href="#persistentvolumeclaim">PersistentVolumeClaim</a> array</em></td><td>VolumeClaimTemplates is a list of <code>PersistentVolumeClaim</code> templates for MySQL server container.<br />A claim named “mysql-data” must be included in the list.</td><td></td><td>MinItems: 1 <br /></td></tr>
+<tr><td><code>primaryServiceTemplate</code> <em><a href="#servicetemplate">ServiceTemplate</a></em></td><td>PrimaryServiceTemplate is a <code>Service</code> template for primary.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>replicaServiceTemplate</code> <em><a href="#servicetemplate">ServiceTemplate</a></em></td><td>ReplicaServiceTemplate is a <code>Service</code> template for replica.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>mysqlConfigMapName</code> <em>string</em></td><td>MySQLConfigMapName is a <code>ConfigMap</code> name of MySQL config.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>replicationSourceSecretName</code> <em>string</em></td><td>ReplicationSourceSecretName is a <code>Secret</code> name which contains replication source info.<br />If this field is given, the <code>MySQLCluster</code> works as an intermediate primary.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>collectors</code> <em>string array</em></td><td>Collectors is the list of collector flag names of mysqld_exporter.<br />If this field is not empty, MOCO adds mysqld_exporter as a sidecar to collect<br />and export mysqld metrics in Prometheus format.<br />See https://github.com/prometheus/mysqld_exporter/blob/master/README.md#collector-flags for flag names.<br />Example: [“engine_innodb_status”, “info_schema.innodb_metrics”]</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>serverIDBase</code> <em>integer</em></td><td>ServerIDBase, if set, will become the base number of server-id of each MySQL<br />instance of this cluster.  For example, if this is 100, the server-ids will be<br />100, 101, 102, and so on.<br />If the field is not given or zero, MOCO automatically sets a random positive integer.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>maxDelaySeconds</code> <em>integer</em></td><td>MaxDelaySeconds configures the readiness probe of mysqld container.<br />For a replica mysqld instance, if it is delayed to apply transactions over this threshold,<br />the mysqld instance will be marked as non-ready.<br />The default is 60 seconds.<br />Setting this field to 0 disables the delay check in the probe.</td><td>60</td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
+<tr><td><code>maxDelaySecondsForPodDeletion</code> <em>integer</em></td><td>MaxDelaySecondsForPodDeletion configures the maximum allowed replication delay before a Pod deletion is blocked.<br />If the replication delay exceeds this threshold, deletion of the primary pod will be prevented.<br />The default is 0 seconds.<br />Setting this field to 0 disables the delay check for pod deletion.</td><td>0</td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
+<tr><td><code>startupWaitSeconds</code> <em>integer</em></td><td>StartupWaitSeconds is the maximum duration to wait for <code>mysqld</code> container to start working.<br />The default is 3600 seconds.</td><td>3600</td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
+<tr><td><code>logRotationSchedule</code> <em>string</em></td><td>LogRotationSchedule specifies the schedule to rotate MySQL logs.<br />If not set, the default is to rotate logs every 5 minutes.<br />See https://pkg.go.dev/github.com/robfig/cron/v3#hdr-CRON_Expression_Format for the field format.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>logRotationSize</code> <em>integer</em></td><td>LogRotationSize specifies the size to rotate MySQL logs<br />If not set, size-based log rotation is disabled by default</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>backupPolicyName</code> <em>string</em></td><td>The name of BackupPolicy custom resource in the same namespace.<br />If this is set, MOCO creates a CronJob to take backup of this MySQL cluster periodically.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>restore</code> <em><a href="#restorespec">RestoreSpec</a></em></td><td>Restore is the specification to perform Point-in-Time-Recovery from existing cluster.<br />If this field is not null, MOCO restores the data as specified and create a new<br />cluster with the data.  This field is not editable.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>disableSlowQueryLogContainer</code> <em>boolean</em></td><td>DisableSlowQueryLogContainer controls whether to add a sidecar container named “slow-log”<br />to output slow logs as the containers output.<br />If set to true, the sidecar container and configmap used by the sidecar container are not added. The default is false.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>slowQueryLogConfigTmpl</code> <em>string</em></td><td>SlowQueryLogConfigTmpl is the template for slow query log configuration file.<br />If this field is null, MOCO uses the default slow query log configuration.<br /><code>\{\{ .Path \}\}</code> will be replaced with the path to the slow query log file.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>agentUseLocalhost</code> <em>boolean</em></td><td>AgentUseLocalhost configures the mysqld interface to bind and be accessed over localhost instead of pod name.<br />During container init moco-agent will set mysql admin interface is bound to localhost. The moco-agent will also<br />communicate with mysqld over localhost when acting as a sidecar.</td><td></td><td></td></tr>
+<tr><td><code>initializeTimezoneData</code> <em>boolean</em></td><td>InitializeTimezoneData controls whether the init container should populate the timezone data.<br />If set to true, the init container will load timezone data into MySQL.<br />The default is false.</td><td>false</td><td>Optional: {} <br /></td></tr>
+<tr><td><code>offline</code> <em>boolean</em></td><td>Offline sets the cluster offline, releasing compute resources. Data is not removed.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="mysqlclusterstatus"><a class="header" href="#mysqlclusterstatus">MySQLClusterStatus</a></h4>
+<p>MySQLClusterStatus defines the observed state of MySQLCluster</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlcluster">MySQLCluster</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>conditions</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#condition-v1-meta">Condition</a> array</em></td><td>Conditions is an array of conditions.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>currentPrimaryIndex</code> <em>integer</em></td><td>CurrentPrimaryIndex is the index of the current primary Pod in StatefulSet.<br />Initially, this is zero.</td><td></td><td></td></tr>
+<tr><td><code>syncedReplicas</code> <em>integer</em></td><td>SyncedReplicas is the number of synced instances including the primary.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>errantReplicas</code> <em>integer</em></td><td>ErrantReplicas is the number of instances that have errant transactions.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>errantReplicaList</code> <em>integer array</em></td><td>ErrantReplicaList is the list of indices of errant replicas.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>backup</code> <em><a href="#backupstatus">BackupStatus</a></em></td><td>Backup is the status of the last successful backup.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>restoredTime</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta">Time</a></em></td><td>RestoredTime is the time when the cluster data is restored.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>cloned</code> <em>boolean</em></td><td>Cloned indicates if the initial cloning from an external source has been completed.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>reconcileInfo</code> <em><a href="#reconcileinfo">ReconcileInfo</a></em></td><td>ReconcileInfo represents version information for reconciler.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="objectmeta"><a class="header" href="#objectmeta">ObjectMeta</a></h4>
+<p>ObjectMeta is metadata of objects.
+This is partially copied from metav1.ObjectMeta.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#persistentvolumeclaim">PersistentVolumeClaim</a></li>
+<li><a href="#podtemplatespec">PodTemplateSpec</a></li>
+<li><a href="#servicetemplate">ServiceTemplate</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code> <em>string</em></td><td>Name is the name of the object.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>labels</code> <em>object (keys:string, values:string)</em></td><td>Labels is a map of string keys and values.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>annotations</code> <em>object (keys:string, values:string)</em></td><td>Annotations is a map of string keys and values.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="overwritecontainer"><a class="header" href="#overwritecontainer">OverwriteContainer</a></h4>
+<p>OverwriteContainer defines the container spec used for overwriting.
+For more information, please read the following documentation.
+https://cybozu-go.github.io/moco/customize-system-container.html</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#podtemplatespec">PodTemplateSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code> <em><a href="#overwriteablecontainername">OverwriteableContainerName</a></em></td><td>Name of the container to overwrite.</td><td></td><td>Enum: [agent copy-moco-init moco-init slow-log mysqld-exporter] <br />Required: {} <br /></td></tr>
+<tr><td><code>resources</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#resourcerequirements-v1-core">ResourceRequirementsApplyConfiguration</a></em></td><td>Resources is the container resource to be overwritten.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>securityContext</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#securitycontext-v1-core">SecurityContextApplyConfiguration</a></em></td><td>SecurityContext is the container SecurityContext to be overwritten.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="overwriteablecontainername"><a class="header" href="#overwriteablecontainername">OverwriteableContainerName</a></h4>
+<p><em>Underlying type:</em> <em>string</em></p>
+<p>OverwriteableContainerName is the name of the container.</p>
+<p><em>Validation:</em></p>
+<ul>
+<li>Enum: [agent copy-moco-init moco-init slow-log mysqld-exporter]</li>
+</ul>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#overwritecontainer">OverwriteContainer</a></li>
+</ul>
+<h4 id="persistentvolumeclaim"><a class="header" href="#persistentvolumeclaim">PersistentVolumeClaim</a></h4>
+<p>PersistentVolumeClaim is a user’s request for and claim to a persistent volume.
+This is slightly modified from corev1.PersistentVolumeClaim.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>metadata</code> <em><a href="#objectmeta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td></td></tr>
+<tr><td><code>spec</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#persistentvolumeclaimspec-v1-core">PersistentVolumeClaimSpecApplyConfiguration</a></em></td><td>Spec defines the desired characteristics of a volume requested by a pod author.</td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="podtemplatespec"><a class="header" href="#podtemplatespec">PodTemplateSpec</a></h4>
+<p>PodTemplateSpec describes the data a pod should have when created from a template.
+This is slightly modified from corev1.PodTemplateSpec.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>metadata</code> <em><a href="#objectmeta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>spec</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#podspec-v1-core">PodSpecApplyConfiguration</a></em></td><td>Specification of the desired behavior of the pod.<br />The name of the MySQL server container in this spec must be <code>mysqld</code>.</td><td></td><td></td></tr>
+<tr><td><code>overwriteContainers</code> <em><a href="#overwritecontainer">OverwriteContainer</a> array</em></td><td>OverwriteContainers overwrites the container definitions provided by default by the system.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="reconcileinfo"><a class="header" href="#reconcileinfo">ReconcileInfo</a></h4>
+<p>ReconcileInfo is the type to record the last reconciliation information.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterstatus">MySQLClusterStatus</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>generation</code> <em>integer</em></td><td>Generation is the <code>metadata.generation</code> value of the last reconciliation.<br />See also https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#status-subresource</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>reconcileVersion</code> <em>integer</em></td><td>ReconcileVersion is the version of the operator reconciler.</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="restorespec"><a class="header" href="#restorespec">RestoreSpec</a></h4>
+<p>RestoreSpec represents a set of parameters for Point-in-Time Recovery.</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>sourceName</code> <em>string</em></td><td>SourceName is the name of the source <code>MySQLCluster</code>.</td><td></td><td>MinLength: 1 <br /></td></tr>
+<tr><td><code>sourceNamespace</code> <em>string</em></td><td>SourceNamespace is the namespace of the source <code>MySQLCluster</code>.</td><td></td><td>MinLength: 1 <br /></td></tr>
+<tr><td><code>restorePoint</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta">Time</a></em></td><td>RestorePoint is the target date and time to restore data.<br />The format is RFC3339.  e.g. “2006-01-02T15:04:05Z”</td><td></td><td></td></tr>
+<tr><td><code>jobConfig</code> <em><a href="#jobconfig">JobConfig</a></em></td><td>Specifies parameters for restore Pod.</td><td></td><td></td></tr>
+<tr><td><code>schema</code> <em>string</em></td><td>Schema is the name of the schema to restore.<br />If empty, all schemas are restored.<br />This is used for <code>mysqlbinlog</code> option <code>--database</code>.<br />Thus, this option changes behavior depending on binlog_format.<br />For more information, please read the following documentation.<br />https://dev.mysql.com/doc/refman/8.4/en/mysqlbinlog.html#option_mysqlbinlog_database<br />NOTE: Restore will fail if any user holds privileges on tables outside the target schema.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>users</code> <em>string</em></td><td>Users is the name of the comma separated users to restore.<br />example: “user1@%,user2@host,user3”<br />If empty, all users are restored.<br />This is used for <code>mysqlsh load-dump utility</code> option <code>--includeUsers</code>.<br />For more information, please read the following documentation.<br />https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-load-dump.html#mysql-shell-utilities-load-dump-opt-filtering</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="servicetemplate"><a class="header" href="#servicetemplate">ServiceTemplate</a></h4>
+<p>ServiceTemplate defines the desired spec and annotations of Service</p>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th><th>Default</th><th>Validation</th></tr>
+</thead>
+<tbody>
+<tr><td><code>metadata</code> <em><a href="#objectmeta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>spec</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#servicespec-v1-core">ServiceSpecApplyConfiguration</a></em></td><td>Spec is the ServiceSpec</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="commands"><a class="header" href="#commands">Commands</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
