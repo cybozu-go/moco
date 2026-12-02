@@ -19,7 +19,7 @@ import (
 var upgradeYAML string
 
 const (
-	mysqlVersionOld = "8.0.28"
+	mysqlVersionOld = "8.4.4"
 	mysqlVersionNew = "8.4.13"
 )
 
