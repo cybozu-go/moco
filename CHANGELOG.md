@@ -5,10 +5,6 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-
-- Use the post-clone replica status when checking GTIDs and configuring replication [#985](https://github.com/cybozu-go/moco/issues/985)
-
 ## [0.38.0] - 2026-10-29
 
 ### ⚠️ Notice
