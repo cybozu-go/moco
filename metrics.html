@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c78b8441.js";
+            window.path_to_searchindex_js = "searchindex-6a299138.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-895408f6.js"></script>
@@ -206,6 +206,7 @@ Aside from <a href="https://povilasv.me/prometheus-go-metrics/">the standard Go 
 <tr><td><code>errors_total</code></td><td>The number of times MOCO encountered errors when managing the cluster</td><td>Counter</td></tr>
 <tr><td><code>available</code></td><td>1 if the cluster is available, 0 otherwise</td><td>Gauge</td></tr>
 <tr><td><code>healthy</code></td><td>1 if the cluster is running without any problems, 0 otherwise</td><td>Gauge</td></tr>
+<tr><td><code>system_user_auth_plugin_synced</code></td><td>1 if every MOCO system user uses the plugin specified in <code>spec.systemUserAuthPlugin</code>, 0 otherwise. NaN while the field is unset</td><td>Gauge</td></tr>
 <tr><td><code>switchover_total</code></td><td>The number of times MOCO changed the live primary instance</td><td>Counter</td></tr>
 <tr><td><code>failover_total</code></td><td>The number of times MOCO changed the failed primary instance</td><td>Counter</td></tr>
 <tr><td><code>replicas</code></td><td>The number of mysqld instances in the cluster</td><td>Gauge</td></tr>

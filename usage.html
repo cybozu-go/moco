@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c78b8441.js";
+            window.path_to_searchindex_js = "searchindex-6a299138.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-895408f6.js"></script>
@@ -818,6 +818,39 @@ spec:
 </code></pre>
 <p>You are advised to make backups and/or create a replica cluster before starting the upgrade process.
 Read <a href="upgrading.html"><code>upgrading.md</code></a> for further details.</p>
+<h3 id="changing-the-authentication-plugin-of-moco-system-users"><a class="header" href="#changing-the-authentication-plugin-of-moco-system-users">Changing the authentication plugin of MOCO system users</a></h3>
+<p>MOCO creates its system users (<code>moco-admin</code>, <code>moco-agent</code>, <code>moco-repl</code>, <code>moco-clone-donor</code>, <code>moco-exporter</code>, <code>moco-backup</code>, <code>moco-readonly</code>, and <code>moco-writable</code>) when a <code>mysqld</code> instance starts for the first time.
+Each user gets the authentication plugin that was the server default at that moment, and the plugin stays the same after that.</p>
+<p>For example, clusters created with <code>default_authentication_plugin=mysql_native_password</code> keep that plugin for the system users.
+<code>mysql_native_password</code> is disabled by default in MySQL 8.4 and removed in MySQL 9.0, so such users must be migrated to <code>caching_sha2_password</code> before upgrading to these versions.</p>
+<p>To migrate the plugin, set <code>spec.systemUserAuthPlugin</code>:</p>
+<pre><code class="language-yaml">apiVersion: moco.cybozu.com/v1beta2
+kind: MySQLCluster
+metadata:
+  namespace: default
+  name: test
+spec:
+  systemUserAuthPlugin: caching_sha2_password
+</code></pre>
+<p>While this field is set, MOCO changes the authentication plugin of the system users to the specified value on every instance.
+The password values do not change, so no Secret is updated and no Pod is restarted.
+While the field is unset, MOCO does not manage the plugin (the default behavior).</p>
+<p>The progress is reported by the <code>SystemUserAuthPluginSynced</code> condition of the MySQLCluster and by the <code>moco_cluster_system_user_auth_plugin_synced</code> metric.</p>
+<p>The condition uses the following reasons:</p>
+<ul>
+<li><code>Synced</code>: every system user on every instance uses the specified plugin.</li>
+<li><code>Applying</code>: some users still use another plugin. MOCO is changing them.</li>
+<li><code>PluginUnavailable</code>: the specified plugin is not active on some instances, so MOCO is waiting without changing anything.
+For example, <code>mysql_native_password</code> on MySQL 8.4 requires <code>mysqld</code> to run with <code>--mysql-native-password=ON</code>.</li>
+<li><code>InstanceUnreachable</code>: the plugins of some instances could not be collected.</li>
+</ul>
+<p>Note the following points:</p>
+<ul>
+<li><code>moco-readonly</code> and <code>moco-writable</code> are provided for applications.
+After the plugin changes, a client library that does not support the new plugin fails at its next reconnection.
+Make sure that all clients support the specified plugin before setting this field.</li>
+<li>The plugins are changed only while the cluster is Healthy.</li>
+</ul>
 <h3 id="re-initializing-an-errant-replica"><a class="header" href="#re-initializing-an-errant-replica">Re-initializing an errant replica</a></h3>
 <p>Delete the PVC and Pod of the errant replica, like this:</p>
 <pre><code class="language-console">$ kubectl delete --wait=false pvc mysql-data-moco-test-0

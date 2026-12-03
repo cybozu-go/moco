@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c78b8441.js";
+            window.path_to_searchindex_js = "searchindex-6a299138.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-895408f6.js"></script>
@@ -1057,6 +1057,39 @@ spec:
 </code></pre>
 <p>You are advised to make backups and/or create a replica cluster before starting the upgrade process.
 Read <a href="#upgrading-mysqld"><code>upgrading.md</code></a> for further details.</p>
+<h3 id="changing-the-authentication-plugin-of-moco-system-users"><a class="header" href="#changing-the-authentication-plugin-of-moco-system-users">Changing the authentication plugin of MOCO system users</a></h3>
+<p>MOCO creates its system users (<code>moco-admin</code>, <code>moco-agent</code>, <code>moco-repl</code>, <code>moco-clone-donor</code>, <code>moco-exporter</code>, <code>moco-backup</code>, <code>moco-readonly</code>, and <code>moco-writable</code>) when a <code>mysqld</code> instance starts for the first time.
+Each user gets the authentication plugin that was the server default at that moment, and the plugin stays the same after that.</p>
+<p>For example, clusters created with <code>default_authentication_plugin=mysql_native_password</code> keep that plugin for the system users.
+<code>mysql_native_password</code> is disabled by default in MySQL 8.4 and removed in MySQL 9.0, so such users must be migrated to <code>caching_sha2_password</code> before upgrading to these versions.</p>
+<p>To migrate the plugin, set <code>spec.systemUserAuthPlugin</code>:</p>
+<pre><code class="language-yaml">apiVersion: moco.cybozu.com/v1beta2
+kind: MySQLCluster
+metadata:
+  namespace: default
+  name: test
+spec:
+  systemUserAuthPlugin: caching_sha2_password
+</code></pre>
+<p>While this field is set, MOCO changes the authentication plugin of the system users to the specified value on every instance.
+The password values do not change, so no Secret is updated and no Pod is restarted.
+While the field is unset, MOCO does not manage the plugin (the default behavior).</p>
+<p>The progress is reported by the <code>SystemUserAuthPluginSynced</code> condition of the MySQLCluster and by the <code>moco_cluster_system_user_auth_plugin_synced</code> metric.</p>
+<p>The condition uses the following reasons:</p>
+<ul>
+<li><code>Synced</code>: every system user on every instance uses the specified plugin.</li>
+<li><code>Applying</code>: some users still use another plugin. MOCO is changing them.</li>
+<li><code>PluginUnavailable</code>: the specified plugin is not active on some instances, so MOCO is waiting without changing anything.
+For example, <code>mysql_native_password</code> on MySQL 8.4 requires <code>mysqld</code> to run with <code>--mysql-native-password=ON</code>.</li>
+<li><code>InstanceUnreachable</code>: the plugins of some instances could not be collected.</li>
+</ul>
+<p>Note the following points:</p>
+<ul>
+<li><code>moco-readonly</code> and <code>moco-writable</code> are provided for applications.
+After the plugin changes, a client library that does not support the new plugin fails at its next reconnection.
+Make sure that all clients support the specified plugin before setting this field.</li>
+<li>The plugins are changed only while the cluster is Healthy.</li>
+</ul>
 <h3 id="re-initializing-an-errant-replica"><a class="header" href="#re-initializing-an-errant-replica">Re-initializing an errant replica</a></h3>
 <p>Delete the PVC and Pod of the errant replica, like this:</p>
 <pre><code class="language-console">$ kubectl delete --wait=false pvc mysql-data-moco-test-0
@@ -1650,6 +1683,7 @@ Multi-threaded replication will cause the replica to fail to resume after the cr
 <tr><td><code>maxDelaySecondsForPodDeletion</code> <em>integer</em></td><td>MaxDelaySecondsForPodDeletion configures the maximum allowed replication delay before a Pod deletion is blocked.<br />If the replication delay exceeds this threshold, deletion of the primary pod will be prevented.<br />The default is 0 seconds.<br />Setting this field to 0 disables the delay check for pod deletion.</td><td>0</td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
 <tr><td><code>startupWaitSeconds</code> <em>integer</em></td><td>StartupWaitSeconds is the maximum duration to wait for <code>mysqld</code> container to start working.<br />The default is 3600 seconds.</td><td>3600</td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
 <tr><td><code>logRotationSchedule</code> <em>string</em></td><td>LogRotationSchedule specifies the schedule to rotate MySQL logs.<br />If not set, the default is to rotate logs every 5 minutes.<br />See https://pkg.go.dev/github.com/robfig/cron/v3#hdr-CRON_Expression_Format for the field format.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>systemUserAuthPlugin</code> <em><a href="#systemuserauthplugin">SystemUserAuthPlugin</a></em></td><td>SystemUserAuthPlugin, when set, makes MOCO converge the<br />authentication plugin of the MOCO system users (moco-admin, moco-agent,<br />moco-repl, moco-clone-donor, moco-exporter, moco-backup, moco-readonly<br />and moco-writable) to the specified plugin on every instance.<br />The password values are kept unchanged.<br />When unset, MOCO does not manage the authentication plugin of these<br />users (the plugin remains whatever the server default was when each<br />user was created).</td><td></td><td>Enum: [caching_sha2_password mysql_native_password] <br />Optional: {} <br /></td></tr>
 <tr><td><code>logRotationSize</code> <em>integer</em></td><td>LogRotationSize specifies the size to rotate MySQL logs<br />If not set, size-based log rotation is disabled by default</td><td></td><td>Optional: {} <br /></td></tr>
 <tr><td><code>backupPolicyName</code> <em>string</em></td><td>The name of BackupPolicy custom resource in the same namespace.<br />If this is set, MOCO creates a CronJob to take backup of this MySQL cluster periodically.</td><td></td><td>Optional: {} <br /></td></tr>
 <tr><td><code>restore</code> <em><a href="#restorespec">RestoreSpec</a></em></td><td>Restore is the specification to perform Point-in-Time-Recovery from existing cluster.<br />If this field is not null, MOCO restores the data as specified and create a new<br />cluster with the data.  This field is not editable.</td><td></td><td>Optional: {} <br /></td></tr>
@@ -1826,6 +1860,28 @@ This is slightly modified from corev1.PodTemplateSpec.</p>
 <tbody>
 <tr><td><code>metadata</code> <em><a href="#objectmeta">ObjectMeta</a></em></td><td>Refer to Kubernetes API documentation for fields of <code>metadata</code>.</td><td></td><td>Optional: {} <br /></td></tr>
 <tr><td><code>spec</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#servicespec-v1-core">ServiceSpecApplyConfiguration</a></em></td><td>Spec is the ServiceSpec</td><td></td><td>Optional: {} <br /></td></tr>
+</tbody>
+</table>
+</div>
+<h4 id="systemuserauthplugin"><a class="header" href="#systemuserauthplugin">SystemUserAuthPlugin</a></h4>
+<p><em>Underlying type:</em> <em>string</em></p>
+<p>SystemUserAuthPlugin is an authentication plugin of the MOCO system users.</p>
+<p><em>Validation:</em></p>
+<ul>
+<li>Enum: [caching_sha2_password mysql_native_password]</li>
+</ul>
+<p><em>Appears in:</em></p>
+<ul>
+<li><a href="#mysqlclusterspec">MySQLClusterSpec</a></li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>caching_sha2_password</code></td><td></td></tr>
+<tr><td><code>mysql_native_password</code></td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -2022,6 +2078,7 @@ Aside from <a href="https://povilasv.me/prometheus-go-metrics/">the standard Go 
 <tr><td><code>errors_total</code></td><td>The number of times MOCO encountered errors when managing the cluster</td><td>Counter</td></tr>
 <tr><td><code>available</code></td><td>1 if the cluster is available, 0 otherwise</td><td>Gauge</td></tr>
 <tr><td><code>healthy</code></td><td>1 if the cluster is running without any problems, 0 otherwise</td><td>Gauge</td></tr>
+<tr><td><code>system_user_auth_plugin_synced</code></td><td>1 if every MOCO system user uses the plugin specified in <code>spec.systemUserAuthPlugin</code>, 0 otherwise. NaN while the field is unset</td><td>Gauge</td></tr>
 <tr><td><code>switchover_total</code></td><td>The number of times MOCO changed the live primary instance</td><td>Counter</td></tr>
 <tr><td><code>failover_total</code></td><td>The number of times MOCO changed the failed primary instance</td><td>Counter</td></tr>
 <tr><td><code>replicas</code></td><td>The number of mysqld instances in the cluster</td><td>Gauge</td></tr>
