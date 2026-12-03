@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-60421570.js";
+            window.path_to_searchindex_js = "searchindex-c78b8441.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-895408f6.js"></script>
@@ -2333,8 +2333,9 @@ The set contains one <em>primary</em> instance and may contain <em>multiple</em>
 Initially, <code>status.currentPrimaryIndex</code> is zero and therefore the index of the primary instance is zero.</p>
 <p>As a special case, if <code>spec.replicationSourceSecretName</code> is set for MySQLCluster, the primary instance is configured as a replica of an external MySQL server.  In this case, the primary instance will not be writable.  We call this type of primary instance <em>intermediate primary</em>.</p>
 <p>If <code>spec.replicationSourceSecretName</code> is <em>not</em> set, MOCO configures <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-semisync.html">semisynchronous replication</a> between the primary and replicas.  Otherwise, the replication is asynchronous.</p>
-<p>For semi-synchronous replication, MOCO configures <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-source.html#sysvar_rpl_semi_sync_master_timeout"><code>rpl_semi_sync_master_timeout</code></a> long enough so that it never degrades to asynchronous replication.</p>
-<p>Likewise, MOCO configures <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-source.html#sysvar_rpl_semi_sync_master_wait_for_slave_count"><code>rpl_semi_sync_master_wait_for_slave_count</code></a> to (<code>spec.replicas</code> - 1 / 2) to make sure that at least half of replica instances have the same commit as the primary.  e.g., If <code>spec.replicas</code> is 5, <code>rpl_semi_sync_master_wait_for_slave_count</code> will be set to 2.</p>
+<p>For semi-synchronous replication, MOCO configures <a href="https://dev.mysql.com/doc/refman/8.4/en/replication-options-source.html#sysvar_rpl_semi_sync_source_timeout"><code>rpl_semi_sync_source_timeout</code></a> long enough so that it never degrades to asynchronous replication.</p>
+<p>Likewise, MOCO configures <a href="https://dev.mysql.com/doc/refman/8.4/en/replication-options-source.html#sysvar_rpl_semi_sync_source_wait_for_replica_count"><code>rpl_semi_sync_source_wait_for_replica_count</code></a> to (<code>spec.replicas</code> - 1 / 2) to make sure that at least half of replica instances have the same commit as the primary.  e.g., If <code>spec.replicas</code> is 5, <code>rpl_semi_sync_source_wait_for_replica_count</code> will be set to 2.</p>
+<p>MOCO detects which semi-sync plugin is installed on each instance.  If an instance still uses the deprecated <code>rpl_semi_sync_master</code> / <code>rpl_semi_sync_slave</code> plugins, MOCO configures the corresponding <code>rpl_semi_sync_master_*</code> / <code>rpl_semi_sync_slave_*</code> variables instead.</p>
 <p>MOCO also disables <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-replica.html#sysvar_relay_log_recovery"><code>relay_log_recovery</code></a> because enabling it would drop the relay logs on replicas.</p>
 <p><code>mysqld</code> always starts with <code>super_read_only=1</code> to prevent erroneous writes, and with <code>skip_replica_start</code> to prevent misconfigured replication.</p>
 <p><a href="https://github.com/cybozu-go/moco-agent"><code>moco-agent</code></a>, a sidecar container for MOCO, initializes MySQL users and plugins.  At the end of the initialization, it issues <code>RESET MASTER | RESET BINARY LOGS AND GTIDS</code> to clear <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-gtids.html#sysvar_gtid_executed">executed GTID set</a>.</p>
@@ -2381,7 +2382,7 @@ Likewise, if a replica Pod is ready, the <code>mysqld</code> is assured read-onl
 <li>Half or more replicas are ready, read-only, connected to the primary, and have no errant transactions.  For example, if <code>spec.replicas</code> is 5, two or more such replicas are needed.</li>
 <li>At least one replica has some problems.
 <ul>
-<li>This also includes cases where a replica’s <code>rpl_semi_sync_master_wait_sessions</code> is greater than 0. See related issues. <a href="https://github.com/cybozu-go/moco/issues/813">#813</a></li>
+<li>This also includes cases where a replica’s <code>Rpl_semi_sync_source_wait_sessions</code> (or <code>Rpl_semi_sync_master_wait_sessions</code> for the deprecated plugin) is greater than 0. See related issues. <a href="https://github.com/cybozu-go/moco/issues/813">#813</a></li>
 </ul>
 </li>
 </ul>
