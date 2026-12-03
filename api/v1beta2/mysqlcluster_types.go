@@ -109,6 +109,17 @@ type MySQLClusterSpec struct {
 	// +optional
 	LogRotationSchedule string `json:"logRotationSchedule,omitempty"`
 
+	// SystemUserAuthPlugin, when set, makes MOCO converge the
+	// authentication plugin of the MOCO system users (moco-admin, moco-agent,
+	// moco-repl, moco-clone-donor, moco-exporter, moco-backup, moco-readonly
+	// and moco-writable) to the specified plugin on every instance.
+	// The password values are kept unchanged.
+	// When unset, MOCO does not manage the authentication plugin of these
+	// users (the plugin remains whatever the server default was when each
+	// user was created).
+	// +optional
+	SystemUserAuthPlugin *SystemUserAuthPlugin `json:"systemUserAuthPlugin,omitempty"`
+
 	// LogRotationSize specifies the size to rotate MySQL logs
 	// If not set, size-based log rotation is disabled by default
 	// +optional
@@ -278,7 +289,6 @@ func (s MySQLClusterSpec) validateCreate() (admission.Warnings, field.ErrorList)
 	return nil, allErrs
 }
 
-//nolint:unparam
 func (s MySQLClusterSpec) validateUpdate(ctx context.Context, apiReader client.Reader, old MySQLClusterSpec) (admission.Warnings, field.ErrorList) {
 	var allErrs field.ErrorList
 	p := field.NewPath("spec")
@@ -423,8 +433,11 @@ type ObjectMeta struct {
 // PodSpecApplyConfiguration is the type defined to implement the DeepCopy method.
 type PodSpecApplyConfiguration corev1ac.PodSpecApplyConfiguration
 
-// DeepCopy is copying the receiver, creating a new PodSpecApplyConfiguration.
+// DeepCopy returns a deep copy of in, or nil if in is nil.
 func (in *PodSpecApplyConfiguration) DeepCopy() *PodSpecApplyConfiguration {
+	if in == nil {
+		return nil
+	}
 	out := new(PodSpecApplyConfiguration)
 	bytes, err := json.Marshal(in)
 	if err != nil {
@@ -490,8 +503,11 @@ type OverwriteContainer struct {
 // ResourceRequirementsApplyConfiguration is the type defined to implement the DeepCopy method.
 type ResourceRequirementsApplyConfiguration corev1ac.ResourceRequirementsApplyConfiguration
 
-// DeepCopy is copying the receiver, creating a new OverwriteContainer.
+// DeepCopy returns a deep copy of in, or nil if in is nil.
 func (in *ResourceRequirementsApplyConfiguration) DeepCopy() *ResourceRequirementsApplyConfiguration {
+	if in == nil {
+		return nil
+	}
 	out := new(ResourceRequirementsApplyConfiguration)
 	bytes, err := json.Marshal(in)
 	if err != nil {
@@ -507,8 +523,11 @@ func (in *ResourceRequirementsApplyConfiguration) DeepCopy() *ResourceRequiremen
 // SecurityContextApplyConfiguration is the type defined to implement the DeepCopy method.
 type SecurityContextApplyConfiguration corev1ac.SecurityContextApplyConfiguration
 
-// DeepCopy is copying the receiver, creating a new OverwriteContainer.
+// DeepCopy returns a deep copy of in, or nil if in is nil.
 func (in *SecurityContextApplyConfiguration) DeepCopy() *SecurityContextApplyConfiguration {
+	if in == nil {
+		return nil
+	}
 	out := new(SecurityContextApplyConfiguration)
 	bytes, err := json.Marshal(in)
 	if err != nil {
@@ -524,8 +543,11 @@ func (in *SecurityContextApplyConfiguration) DeepCopy() *SecurityContextApplyCon
 // PersistentVolumeClaimSpecApplyConfiguration is the type defined to implement the DeepCopy method.
 type PersistentVolumeClaimSpecApplyConfiguration corev1ac.PersistentVolumeClaimSpecApplyConfiguration
 
-// DeepCopy is copying the receiver, creating a new PersistentVolumeClaimSpecApplyConfiguration.
+// DeepCopy returns a deep copy of in, or nil if in is nil.
 func (in *PersistentVolumeClaimSpecApplyConfiguration) DeepCopy() *PersistentVolumeClaimSpecApplyConfiguration {
+	if in == nil {
+		return nil
+	}
 	out := new(PersistentVolumeClaimSpecApplyConfiguration)
 	bytes, err := json.Marshal(in)
 	if err != nil {
@@ -587,8 +609,11 @@ func (in PersistentVolumeClaim) ToCoreV1() *corev1ac.PersistentVolumeClaimApplyC
 // ServiceSpecApplyConfiguration is the type defined to implement the DeepCopy method.
 type ServiceSpecApplyConfiguration corev1ac.ServiceSpecApplyConfiguration
 
-// DeepCopy is copying the receiver, creating a new ServiceSpecApplyConfiguration.
+// DeepCopy returns a deep copy of in, or nil if in is nil.
 func (in *ServiceSpecApplyConfiguration) DeepCopy() *ServiceSpecApplyConfiguration {
+	if in == nil {
+		return nil
+	}
 	out := new(ServiceSpecApplyConfiguration)
 	bytes, err := json.Marshal(in)
 	if err != nil {
@@ -699,6 +724,33 @@ const (
 	ConditionReconcileSuccess     string = "ReconcileSuccess"
 	ConditionReconciliationActive string = "ReconciliationActive"
 	ConditionClusteringActive     string = "ClusteringActive"
+
+	// ConditionSystemUserAuthPluginSynced is removed, not set to False,
+	// while `spec.systemUserAuthPlugin` is unset.
+	ConditionSystemUserAuthPluginSynced string = "SystemUserAuthPluginSynced"
+)
+
+// Reasons for the SystemUserAuthPluginSynced condition.
+const (
+	ReasonAuthPluginSynced              string = "Synced"
+	ReasonAuthPluginApplying            string = "Applying"
+	ReasonAuthPluginUnavailable         string = "PluginUnavailable"
+	ReasonAuthPluginInstanceUnreachable string = "InstanceUnreachable"
+)
+
+// SystemUserAuthPlugin is an authentication plugin of the MOCO system users.
+//
+// +kubebuilder:validation:Enum=caching_sha2_password;mysql_native_password
+type SystemUserAuthPlugin string
+
+// String implements the fmt.Stringer interface.
+func (p SystemUserAuthPlugin) String() string {
+	return string(p)
+}
+
+const (
+	AuthPluginCachingSHA2Password SystemUserAuthPlugin = "caching_sha2_password"
+	AuthPluginMySQLNativePassword SystemUserAuthPlugin = "mysql_native_password"
 )
 
 // BackupStatus represents the status of the last successful backup.
