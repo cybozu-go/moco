@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-6a299138.js";
+            window.path_to_searchindex_js = "searchindex-699f41ec.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-895408f6.js"></script>
+        <script src="toc-832774ac.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -1443,6 +1443,180 @@ metadata:
 </ul>
 <p>By setting an alert with the condition that <code>moco_cluster_updated_replicas</code> is not equal to <code>moco_cluster_replicas</code> and a certain amount of time has passed since <code>moco_cluster_last_partition_updated</code>, you can detect MySQLClusters where the rolling update is stopped.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="managing-users-and-databases-with-mariadb-operator"><a class="header" href="#managing-users-and-databases-with-mariadb-operator">Managing users and databases with mariadb-operator</a></h1>
+<p>MOCO does not create users or databases declaratively.
+You can use <a href="https://github.com/mariadb-operator/mariadb-operator">mariadb-operator</a> for this purpose.
+It provides custom resources for databases, users, and privileges.
+You can point these resources at an external MySQL server, such as a MySQLCluster managed by MOCO.</p>
+<p>This page shows an example setup.
+MOCO does not maintain or test mariadb-operator.
+We tested this example with MySQL 8.4.10 and mariadb-operator 26.10.2.</p>
+<h2 id="how-it-works"><a class="header" href="#how-it-works">How it works</a></h2>
+<p>mariadb-operator connects to the primary instance of a MySQLCluster through the primary Service.
+It uses the <code>moco-writable</code> user to create databases, users, and privileges.</p>
+<pre><code>mariadb-operator
+  ExternalMariaDB  --&gt;  moco-&lt;cluster&gt;-primary.&lt;namespace&gt;.svc:3306  (user: moco-writable)
+  Database / User / Grant  --&gt;  objects created in MySQL
+</code></pre>
+<p>The following resources are used:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Resource</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ExternalMariaDB</code></td><td>Connection information for the MySQLCluster</td></tr>
+<tr><td><code>Database</code></td><td>Creates a database</td></tr>
+<tr><td><code>User</code></td><td>Creates a user</td></tr>
+<tr><td><code>Grant</code></td><td>Grants privileges to a user</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>A running MySQLCluster. This page uses the cluster <code>test</code> in the namespace <code>foo</code>.</li>
+<li>Helm and kubectl.</li>
+</ul>
+<h2 id="step-1-install-mariadb-operator"><a class="header" href="#step-1-install-mariadb-operator">Step 1: Install mariadb-operator</a></h2>
+<p>Install the CRDs and the operator with Helm.</p>
+<pre><code class="language-console">$ helm repo add mariadb-operator https://mariadb-operator.github.io/mariadb-operator
+$ helm install mariadb-operator-crds mariadb-operator/mariadb-operator-crds \
+    --version 26.10.2 -n mariadb-operator --create-namespace
+$ helm install mariadb-operator mariadb-operator/mariadb-operator \
+    --version 26.10.2 -n mariadb-operator --wait
+</code></pre>
+<p>For other installation options, see the <a href="https://github.com/mariadb-operator/mariadb-operator/blob/v26.10.2/docs/quickstart.md">mariadb-operator documentation</a>.</p>
+<h2 id="step-2-create-an-externalmariadb"><a class="header" href="#step-2-create-an-externalmariadb">Step 2: Create an ExternalMariaDB</a></h2>
+<p>Create an <code>ExternalMariaDB</code> resource in the same namespace as the MySQLCluster.
+The password is read from the Secret that MOCO creates for the users.
+The name of this Secret is <code>moco-&lt;cluster name&gt;</code>, and the key for <code>moco-writable</code> is <code>WRITABLE_PASSWORD</code>.</p>
+<pre><code class="language-yaml">apiVersion: k8s.mariadb.com/v1alpha1
+kind: ExternalMariaDB
+metadata:
+  namespace: foo
+  name: moco-test
+spec:
+  host: moco-test-primary.foo.svc
+  port: 3306
+  username: moco-writable
+  passwordSecretKeyRef:
+    name: moco-test
+    key: WRITABLE_PASSWORD
+</code></pre>
+<h2 id="step-3-create-databases-users-and-grants"><a class="header" href="#step-3-create-databases-users-and-grants">Step 3: Create databases, users, and grants</a></h2>
+<p>The example below creates the database <code>app</code>, a read-write user, and a read-only user.</p>
+<p>Before you apply the manifest, create the Secrets for the passwords of the new users.
+Do not write the passwords into the manifest.</p>
+<pre><code class="language-console">$ kubectl -n foo create secret generic app-rw-password --from-literal=password="$(openssl rand -base64 24)"
+$ kubectl -n foo create secret generic app-ro-password --from-literal=password="$(openssl rand -base64 24)"
+</code></pre>
+<p>Apply the following manifest:</p>
+<pre><code class="language-yaml">apiVersion: k8s.mariadb.com/v1alpha1
+kind: Database
+metadata:
+  namespace: foo
+  name: app-db
+spec:
+  mariaDbRef:
+    name: moco-test
+    kind: ExternalMariaDB
+  name: app
+  characterSet: utf8mb4
+  # Set the collation explicitly. See "Known limitations".
+  collate: utf8mb4_general_ci
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: User
+metadata:
+  namespace: foo
+  name: app-rw
+spec:
+  mariaDbRef:
+    name: moco-test
+    kind: ExternalMariaDB
+  name: app_rw
+  host: "%"
+  maxUserConnections: 20
+  passwordSecretKeyRef:
+    name: app-rw-password
+    key: password
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Grant
+metadata:
+  namespace: foo
+  name: app-rw
+spec:
+  mariaDbRef:
+    name: moco-test
+    kind: ExternalMariaDB
+  privileges: ["SELECT", "INSERT", "UPDATE", "DELETE"]
+  database: app
+  table: "*"
+  username: app_rw
+  host: "%"
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: User
+metadata:
+  namespace: foo
+  name: app-ro
+spec:
+  mariaDbRef:
+    name: moco-test
+    kind: ExternalMariaDB
+  name: app_ro
+  host: "%"
+  maxUserConnections: 5
+  passwordSecretKeyRef:
+    name: app-ro-password
+    key: password
+---
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: Grant
+metadata:
+  namespace: foo
+  name: app-ro
+spec:
+  mariaDbRef:
+    name: moco-test
+    kind: ExternalMariaDB
+  privileges: ["SELECT"]
+  database: app
+  table: "*"
+  username: app_ro
+  host: "%"
+</code></pre>
+<h2 id="step-4-check-the-resources"><a class="header" href="#step-4-check-the-resources">Step 4: Check the resources</a></h2>
+<pre><code class="language-console">$ kubectl -n foo get externalmariadb,database,user,grant
+</code></pre>
+<p>Each resource should show <code>READY</code> as <code>True</code>.
+You can also connect to the primary Service with the new user:</p>
+<pre><code class="language-console">$ kubectl -n foo exec -it &lt;client-pod&gt; -- mysql -h moco-test-primary.foo.svc -u app_rw -p app
+</code></pre>
+<h2 id="known-limitations"><a class="header" href="#known-limitations">Known limitations</a></h2>
+<ul>
+<li><strong>Collation.</strong> If you do not set <code>collate</code>, the operator uses <code>utf8mb3_general_ci</code>.
+MySQL 8.4 rejects this collation with <code>utf8mb4</code>.
+The <code>collate</code> field cannot be changed after the Database is created.
+If you set it wrong, delete the Database and create it again.</li>
+<li><strong>Privileges of <code>moco-writable</code>.</strong> This user has broad privileges on all databases and tables.
+It also has <code>WITH GRANT OPTION</code>.
+For production, consider a dedicated management user with only the privileges that mariadb-operator needs.
+We did not test this setup.</li>
+<li><strong>Deleting users.</strong> Deleting a <code>User</code> removes the user from MySQL.
+The matching <code>Grant</code> resource stays and still shows <code>READY</code> as <code>True</code>.
+Delete the <code>User</code> and its <code>Grant</code> together.</li>
+<li><strong>Failover.</strong> mariadb-operator connects through the primary Service.
+In our test, the resources kept working after a primary failover.
+The operator reconnects to the new primary.</li>
+<li><strong>TLS.</strong> We did not test TLS between mariadb-operator and MOCO.</li>
+<li><strong>Scope.</strong> mariadb-operator is designed for MariaDB.
+Our tests covered only the features on this page with MySQL 8.4.10.</li>
+</ul>
+<p>MOCO does not know about the users and databases that mariadb-operator creates.
+MOCO does not manage or delete them.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="known-issues"><a class="header" href="#known-issues">Known issues</a></h1>
 <p>This document lists the known issues of MOCO.</p>
 <ul>
@@ -2354,7 +2528,7 @@ The set contains one <em>primary</em> instance and may contain <em>multiple</em>
 <p>This document describes how MOCO does this job safely.</p>
 <ul>
 <li><a href="#terminology">Terminology</a></li>
-<li><a href="#prerequisites">Prerequisites</a></li>
+<li><a href="#prerequisites-1">Prerequisites</a></li>
 <li><a href="#limitations-1">Limitations</a></li>
 <li><a href="#possible-states">Possible states</a>
 <ul>
@@ -2384,7 +2558,7 @@ The set contains one <em>primary</em> instance and may contain <em>multiple</em>
 <li>Switchover: operation to change a live primary to a replica and promote a replica to the new primary.</li>
 <li>Failover: operation to replace a dead primary with a replica.</li>
 </ul>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<h2 id="prerequisites-1"><a class="header" href="#prerequisites-1">Prerequisites</a></h2>
 <p>MySQLCluster allows positive odd numbers for <code>spec.replicas</code> value.  If 1, MOCO runs a single <code>mysqld</code> instance without configuring replication.  If 3 or greater, MOCO chooses a <code>mysqld</code> instance as a primary, writable instance and configures all other instances as replicas of the primary instance.</p>
 <p><code>status.currentPrimaryIndex</code> in MySQLCluster is used to record the current chosen primary instance.
 Initially, <code>status.currentPrimaryIndex</code> is zero and therefore the index of the primary instance is zero.</p>
