@@ -45,7 +45,7 @@ func (o *operator) IsAuthPluginActive(ctx context.Context, plugin string) (bool,
 	if err != nil {
 		return false, fmt.Errorf("failed to select from information_schema.plugins: %w", err)
 	}
-	return len(statuses) == 1 && statuses[0] == "ACTIVE", nil
+	return len(statuses) == 1 && statuses[0] == pluginStatusActive, nil
 }
 
 func (o *operator) AlterUserAuthPlugin(ctx context.Context, user, plugin string) error {
