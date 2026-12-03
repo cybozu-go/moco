@@ -152,7 +152,7 @@ This repository manages the following container images that MOCO uses:
 
 If you want to release these images, edit the TAG file.
 
-e.g. [containers/mysql/8.0.32/TAG](./containers/mysql/8.0.32/TAG)
+e.g. [containers/mysql/8.4.13/TAG](./containers/mysql/8.4.13/TAG)
 
 When a commit changing the TAG file is merged into the main branch, the release of the container image is executed.
 If the TAG file is not changed, the release will not be executed even if you edit the Dockerfile.
