@@ -17,7 +17,7 @@ import (
 
 const testMocoNetwork = "test-moco"
 
-var testMySQLImage = "mysql:8"
+var testMySQLImage = "mysql:8.4"
 
 func init() {
 	mysqlVersion := os.Getenv("MYSQL_VERSION")
@@ -98,11 +98,7 @@ func ConfigureMySQLOnDocker(pwd *password.MySQLPassword, port int) error {
 	}
 
 	// clear executed_gtid_set
-	if strings.HasPrefix(testMySQLImage, "mysql:8.4") {
-		db.MustExec(`RESET BINARY LOGS AND GTIDS`)
-	} else {
-		db.MustExec(`RESET MASTER`)
-	}
+	db.MustExec(`RESET BINARY LOGS AND GTIDS`)
 	db.Close()
 	return nil
 }
