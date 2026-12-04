@@ -10,6 +10,10 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+// pluginStatusActive is the PLUGIN_STATUS value of an active plugin in
+// information_schema.plugins.
+const pluginStatusActive = "ACTIVE"
+
 // semiSyncNames holds plugin names and variable names for the installed semi-sync plugin variant.
 type semiSyncNames struct {
 	// Plugin names
@@ -93,7 +97,7 @@ func isLegacySemiSyncPlugin(ctx context.Context, db *sqlx.DB, newName, legacyNam
 	if err != nil {
 		return false, err
 	}
-	if newStatus == "ACTIVE" {
+	if newStatus == pluginStatusActive {
 		return false, nil
 	}
 
@@ -101,7 +105,7 @@ func isLegacySemiSyncPlugin(ctx context.Context, db *sqlx.DB, newName, legacyNam
 	if err != nil {
 		return false, err
 	}
-	if legacyStatus == "ACTIVE" {
+	if legacyStatus == pluginStatusActive {
 		return true, nil
 	}
 

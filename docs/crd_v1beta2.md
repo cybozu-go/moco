@@ -236,6 +236,7 @@ _Appears in:_
 | `maxDelaySecondsForPodDeletion` _integer_ | MaxDelaySecondsForPodDeletion configures the maximum allowed replication delay before a Pod deletion is blocked.<br />If the replication delay exceeds this threshold, deletion of the primary pod will be prevented.<br />The default is 0 seconds.<br />Setting this field to 0 disables the delay check for pod deletion. | 0 | Minimum: 0 <br />Optional: \{\} <br /> |
 | `startupWaitSeconds` _integer_ | StartupWaitSeconds is the maximum duration to wait for `mysqld` container to start working.<br />The default is 3600 seconds. | 3600 | Minimum: 0 <br />Optional: \{\} <br /> |
 | `logRotationSchedule` _string_ | LogRotationSchedule specifies the schedule to rotate MySQL logs.<br />If not set, the default is to rotate logs every 5 minutes.<br />See https://pkg.go.dev/github.com/robfig/cron/v3#hdr-CRON_Expression_Format for the field format. |  | Optional: \{\} <br /> |
+| `systemUserAuthPlugin` _[SystemUserAuthPlugin](#systemuserauthplugin)_ | SystemUserAuthPlugin, when set, makes MOCO converge the<br />authentication plugin of the MOCO system users (moco-admin, moco-agent,<br />moco-repl, moco-clone-donor, moco-exporter, moco-backup, moco-readonly<br />and moco-writable) to the specified plugin on every instance.<br />The password values are kept unchanged.<br />When unset, MOCO does not manage the authentication plugin of these<br />users (the plugin remains whatever the server default was when each<br />user was created). |  | Enum: [caching_sha2_password mysql_native_password] <br />Optional: \{\} <br /> |
 | `logRotationSize` _integer_ | LogRotationSize specifies the size to rotate MySQL logs<br />If not set, size-based log rotation is disabled by default |  | Optional: \{\} <br /> |
 | `backupPolicyName` _string_ | The name of BackupPolicy custom resource in the same namespace.<br />If this is set, MOCO creates a CronJob to take backup of this MySQL cluster periodically. |  | Optional: \{\} <br /> |
 | `restore` _[RestoreSpec](#restorespec)_ | Restore is the specification to perform Point-in-Time-Recovery from existing cluster.<br />If this field is not null, MOCO restores the data as specified and create a new<br />cluster with the data.  This field is not editable. |  | Optional: \{\} <br /> |
@@ -417,5 +418,23 @@ _Appears in:_
 | `spec` _[ServiceSpecApplyConfiguration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#servicespec-v1-core)_ | Spec is the ServiceSpec |  | Optional: \{\} <br /> |
 
 
+
+
+#### SystemUserAuthPlugin
+
+_Underlying type:_ _string_
+
+SystemUserAuthPlugin is an authentication plugin of the MOCO system users.
+
+_Validation:_
+- Enum: [caching_sha2_password mysql_native_password]
+
+_Appears in:_
+- [MySQLClusterSpec](#mysqlclusterspec)
+
+| Field | Description |
+| --- | --- |
+| `caching_sha2_password` |  |
+| `mysql_native_password` |  |
 
 
