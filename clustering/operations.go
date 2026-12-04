@@ -626,8 +626,14 @@ func (p *managerProcess) configureReplica(ctx context.Context, ss *StatusSet, in
 				return false, ctx.Err()
 			}
 
-			_, err := op.GetStatus(ctx)
+			// The pre-clone status still has an empty gtid_executed. Keep the
+			// status from the successful poll and use it for the GTID check
+			// and the replication configuration below. If every poll fails,
+			// continue with the pre-clone status as before.
+			newStatus, err := op.GetStatus(ctx)
 			if err == nil {
+				st = newStatus
+				ss.MySQLStatus[index] = newStatus
 				break
 			}
 		}
