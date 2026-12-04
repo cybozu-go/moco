@@ -5,6 +5,12 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### ⚠️ Breaking Changes
+
+- Remove support for MySQL 8.0 [#997](https://github.com/cybozu-go/moco/pull/997)
+    - MOCO now uses SQL statements that MySQL 8.0 does not accept, so clusters running MySQL 8.0 will fail with this version.
+    - Upgrade existing clusters to a supported MySQL 8.4 version while running MOCO v0.38.x, then upgrade MOCO.
+
 ## [0.38.0] - 2026-10-29
 
 ### ⚠️ Notice
