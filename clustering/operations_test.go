@@ -14,11 +14,9 @@ import (
 	"k8s.io/client-go/tools/record"
 )
 
-// After a successful clone, configureReplica polls GetStatus but must keep
-// that result. The pre-clone status still has an empty gtid_executed. When
-// the primary's gtid_purged is not empty, SubtractGTID on the stale status
-// reports missing transactions and replication is not configured, even though
-// the cloned data already contains them.
+// After a successful clone, configureReplica polls GetStatus and must keep
+// that result for both SubtractGTID and the replication configuration check.
+// The pre-clone status still has an empty gtid_executed and nil ReplicaStatus.
 func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 	origWait := waitForCloneRestartDuration
 	waitForCloneRestartDuration = 0
@@ -41,59 +39,95 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 	cluster.Namespace = "ns"
 	cluster.Spec.Replicas = 2
 
-	primary := &dbop.MySQLInstanceStatus{}
-	primary.GlobalVariables.ExecutedGTID = executedGTID
-	primary.GlobalVariables.PurgedGTID = purgedGTID
+	tests := []struct {
+		name           string
+		postClone      func() *dbop.MySQLInstanceStatus
+		wantConfigured bool
+	}{
+		{
+			name: "configures replication when post-clone status is unconfigured",
+			postClone: func() *dbop.MySQLInstanceStatus {
+				st := &dbop.MySQLInstanceStatus{}
+				st.GlobalVariables.ExecutedGTID = executedGTID
+				st.GlobalVariables.SuperReadOnly = true
+				return st
+			},
+			wantConfigured: true,
+		},
+		{
+			name: "skips ConfigureReplica when post-clone status already matches",
+			postClone: func() *dbop.MySQLInstanceStatus {
+				st := &dbop.MySQLInstanceStatus{}
+				st.GlobalVariables.ExecutedGTID = executedGTID
+				st.GlobalVariables.SuperReadOnly = true
+				st.GlobalVariables.SemiSyncSlaveEnabled = true
+				st.ReplicaStatus = &dbop.ReplicaStatus{
+					SourceHost:       cluster.PodHostname(0),
+					ReplicaIORunning: "Yes",
+				}
+				return st
+			},
+			wantConfigured: false,
+		},
+	}
 
-	preClone := &dbop.MySQLInstanceStatus{}
-	preClone.GlobalVariables.SuperReadOnly = true
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			primary := &dbop.MySQLInstanceStatus{}
+			primary.GlobalVariables.ExecutedGTID = executedGTID
+			primary.GlobalVariables.PurgedGTID = purgedGTID
 
-	// Cloned data already contains the transactions the primary has purged.
-	postClone := &dbop.MySQLInstanceStatus{}
-	postClone.GlobalVariables.ExecutedGTID = executedGTID
-	postClone.GlobalVariables.SuperReadOnly = true
+			preClone := &dbop.MySQLInstanceStatus{}
+			preClone.GlobalVariables.SuperReadOnly = true
 
-	op := &postCloneOperator{postClone: postClone}
-	ag := &postCloneAgent{}
+			// Cloned data already contains the transactions the primary has purged.
+			postClone := tc.postClone()
 
-	primaryPod := &corev1.Pod{}
-	primaryPod.Status.PodIP = "10.0.0.1"
+			op := &postCloneOperator{postClone: postClone}
+			ag := &postCloneAgent{}
 
-	ss := &StatusSet{
-		Primary:      0,
-		Cluster:      cluster,
-		Password:     passwd,
-		Pods:         []*corev1.Pod{primaryPod, {}},
-		DBOps:        []dbop.Operator{nil, op},
-		MySQLStatus:  []*dbop.MySQLInstanceStatus{primary, preClone},
-		ExecutedGTID: executedGTID,
-	}
-	p := &managerProcess{
-		recorder: record.NewFakeRecorder(10),
-		agentf:   postCloneAgentFactory{conn: ag},
-	}
+			primaryPod := &corev1.Pod{}
+			primaryPod.Status.PodIP = "10.0.0.1"
 
-	redo, err := p.configureReplica(context.Background(), ss, 1)
-	if err != nil {
-		t.Fatalf("configureReplica returned an error: %v", err)
-	}
-	if !redo {
-		t.Fatal("configureReplica returned redo=false")
-	}
-	if !ag.cloned {
-		t.Fatal("clone was not called")
-	}
-	if ss.MySQLStatus[1] != postClone {
-		t.Fatalf("replica status was not updated to the post-clone status: executed=%q", ss.MySQLStatus[1].GlobalVariables.ExecutedGTID)
-	}
-	if op.subtractSet1 != purgedGTID || op.subtractSet2 != executedGTID {
-		t.Fatalf("SubtractGTID(%q, %q), want (%q, %q)", op.subtractSet1, op.subtractSet2, purgedGTID, executedGTID)
-	}
-	if !op.configured {
-		t.Fatal("replica was not configured")
-	}
-	if op.source.Host != cluster.PodHostname(0) || op.source.Port != constants.MySQLPort || op.source.User != constants.ReplicationUser || op.source.Password != passwd.Replicator() || !op.semisync {
-		t.Fatalf("ConfigureReplica called with %+v semisync=%v", op.source, op.semisync)
+			ss := &StatusSet{
+				Primary:      0,
+				Cluster:      cluster,
+				Password:     passwd,
+				Pods:         []*corev1.Pod{primaryPod, {}},
+				DBOps:        []dbop.Operator{nil, op},
+				MySQLStatus:  []*dbop.MySQLInstanceStatus{primary, preClone},
+				ExecutedGTID: executedGTID,
+			}
+			p := &managerProcess{
+				recorder: record.NewFakeRecorder(10),
+				agentf:   postCloneAgentFactory{conn: ag},
+			}
+
+			redo, err := p.configureReplica(context.Background(), ss, 1)
+			if err != nil {
+				t.Fatalf("configureReplica returned an error: %v", err)
+			}
+			if !redo {
+				t.Fatal("configureReplica returned redo=false")
+			}
+			if !ag.cloned {
+				t.Fatal("clone was not called")
+			}
+			if ss.MySQLStatus[1] != postClone {
+				t.Fatalf("replica status was not updated to the post-clone status: executed=%q", ss.MySQLStatus[1].GlobalVariables.ExecutedGTID)
+			}
+			if op.subtractSet1 != purgedGTID || op.subtractSet2 != executedGTID {
+				t.Fatalf("SubtractGTID(%q, %q), want (%q, %q)", op.subtractSet1, op.subtractSet2, purgedGTID, executedGTID)
+			}
+			if op.configured != tc.wantConfigured {
+				t.Fatalf("ConfigureReplica called=%v, want %v", op.configured, tc.wantConfigured)
+			}
+			if tc.wantConfigured {
+				if op.source.Host != cluster.PodHostname(0) || op.source.Port != constants.MySQLPort || op.source.User != constants.ReplicationUser || op.source.Password != passwd.Replicator() || !op.semisync {
+					t.Fatalf("ConfigureReplica called with %+v semisync=%v", op.source, op.semisync)
+				}
+			}
+		})
 	}
 }
 
