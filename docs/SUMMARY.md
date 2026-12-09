@@ -14,13 +14,13 @@
     - [Customize system container](customize-system-container.md)
     - [Change volumeClaimTemplates](change-pvc-template.md)
     - [Rollout strategy](rolling-update-strategy.md)
+    - [Managing users and databases with mariadb-operator](mariadb-operator.md)
 - [Known issues](known_issues.md)
 
 # References
 
 - [Custom resources](crd.md)
-    - [MySQLCluster v1beta2](crd_mysqlcluster_v1beta2.md)
-    - [BackupPolicy v1beta2](crd_backuppolicy_v1beta2.md)
+    - [API reference v1beta2](crd_v1beta2.md)
 - [Commands](commands.md)
     - [kubectl-moco](kubectl-moco.md)
     - [moco-controller](moco-controller.md)
