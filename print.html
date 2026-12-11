@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-699f41ec.js";
+            window.path_to_searchindex_js = "searchindex-e7290f7e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-832774ac.js"></script>
@@ -1626,7 +1626,7 @@ MOCO does not manage or delete them.</p>
 <p><em>Status: Resolved</em></p>
 <p>If you use MOCO with MySQL version 8.0.25 or earlier, you should not configure the replicas with <code>replica_parallel_workers</code> &gt; 1.
 Multi-threaded replication will cause the replica to fail to resume after the crash.</p>
-<p>Currently, MOCO does not support MySQL version 8.0.25 or earlier, so this issue does not occur.</p>
+<p>Currently, MOCO does not support MySQL 8.0, so this issue does not occur.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="custom-resources"><a class="header" href="#custom-resources">Custom resources</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -2569,7 +2569,7 @@ Initially, <code>status.currentPrimaryIndex</code> is zero and therefore the ind
 <p>MOCO detects which semi-sync plugin is installed on each instance.  If an instance still uses the deprecated <code>rpl_semi_sync_master</code> / <code>rpl_semi_sync_slave</code> plugins, MOCO configures the corresponding <code>rpl_semi_sync_master_*</code> / <code>rpl_semi_sync_slave_*</code> variables instead.</p>
 <p>MOCO also disables <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-replica.html#sysvar_relay_log_recovery"><code>relay_log_recovery</code></a> because enabling it would drop the relay logs on replicas.</p>
 <p><code>mysqld</code> always starts with <code>super_read_only=1</code> to prevent erroneous writes, and with <code>skip_replica_start</code> to prevent misconfigured replication.</p>
-<p><a href="https://github.com/cybozu-go/moco-agent"><code>moco-agent</code></a>, a sidecar container for MOCO, initializes MySQL users and plugins.  At the end of the initialization, it issues <code>RESET MASTER | RESET BINARY LOGS AND GTIDS</code> to clear <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-gtids.html#sysvar_gtid_executed">executed GTID set</a>.</p>
+<p><a href="https://github.com/cybozu-go/moco-agent"><code>moco-agent</code></a>, a sidecar container for MOCO, initializes MySQL users and plugins.  At the end of the initialization, it issues <code>RESET BINARY LOGS AND GTIDS</code> to clear <a href="https://dev.mysql.com/doc/refman/8.0/en/replication-options-gtids.html#sysvar_gtid_executed">executed GTID set</a>.</p>
 <p><code>moco-agent</code> also provides a readiness probe for <code>mysqld</code> container.  If a replica instance does not start replication threads or is too delayed to execute transactions, the container and the Pod will be determined as unready.</p>
 <h2 id="limitations-1"><a class="header" href="#limitations-1">Limitations</a></h2>
 <p>Currently, MOCO does not re-initialize data after the primary instance fails.</p>
@@ -2895,7 +2895,7 @@ The dump is compressed with <a href="https://facebook.github.io/zstd/">zstd comp
 <li>The time spent on the backup</li>
 <li>The ordinal of the backup source instance</li>
 <li><code>server_uuid</code> of the instance (to check whether the instance was re-initialized or not)</li>
-<li>The binlog filename in <code>SHOW MASTER STATUS | SHOW BINARY LOG STATUS</code> output.</li>
+<li>The binlog filename in <code>SHOW BINARY LOG STATUS</code> output.</li>
 <li>The size of the tarball of the dumped files</li>
 <li>The size of the tarball of the binlog files</li>
 <li>The maximum usage of the working directory</li>
