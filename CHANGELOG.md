@@ -5,11 +5,40 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-11
+
 ### ⚠️ Breaking Changes
 
-- Remove support for MySQL 8.0 [#997](https://github.com/cybozu-go/moco/pull/997)
+- Remove support for MySQL 8.0 [#996](https://github.com/cybozu-go/moco/pull/996), [#997](https://github.com/cybozu-go/moco/pull/997)
     - MOCO now uses SQL statements that MySQL 8.0 does not accept, so clusters running MySQL 8.0 will fail with this version.
     - Upgrade existing clusters to a supported MySQL 8.4 version while running MOCO v0.38.x, then upgrade MOCO.
+
+### Added
+
+- Add `podSecurityContext` and `containerSecurityContext` to backup and restore job settings [#980](https://github.com/cybozu-go/moco/pull/980)
+- Add `tolerations` and `nodeSelector` to backup and restore jobs [#964](https://github.com/cybozu-go/moco/pull/964)
+- Add a PodDisruptionBudget for moco-controller [#955](https://github.com/cybozu-go/moco/pull/955)
+- Support changing the authentication plugin of MOCO system users [#975](https://github.com/cybozu-go/moco/pull/975)
+- Add a guide for managing users and databases with mariadb-operator [#974](https://github.com/cybozu-go/moco/pull/974)
+
+### Changed
+
+- Detect the source and replica semi-sync plugins separately [#892](https://github.com/cybozu-go/moco/pull/892)
+- Support MySQL 8.4.11 and 8.4.13 [#978](https://github.com/cybozu-go/moco/pull/978), [#992](https://github.com/cybozu-go/moco/pull/992)
+- Replace crd-to-markdown with crd-ref-docs for the API reference generation [#976](https://github.com/cybozu-go/moco/pull/976)
+
+### Fixed
+
+- Make the S3 uploader honor the client checksum settings [#977](https://github.com/cybozu-go/moco/pull/977)
+- Reject a `ca.crt` without certificates in the cert reloader [#963](https://github.com/cybozu-go/moco/pull/963)
+- Fix the Kustomize output for cluster-scoped admission policies [#956](https://github.com/cybozu-go/moco/pull/956)
+
+### Contributors
+
+- @cgrard
+- @kdambekalns
+- @CJstate
+- @sarankumar1325
 
 ## [0.38.0] - 2026-10-29
 
@@ -890,9 +919,10 @@ The `MySQLCluster` created by MOCO `< v0.5.0` has no compatibility with `>= v0.5
 
 - Bootstrap a vanilla MySQL cluster with no replicas (#2).
 
-[Unreleased]: https://github.com/cybozu-go/moco/compare/v0.38.0...HEAD
-[0.38.0]: https://github.com/cybozu-go/moco/compare/v0.37.0...v0.37.0
-[0.37.0]: https://github.com/cybozu-go/moco/compare/v0.36.0...v0.36.0
+[Unreleased]: https://github.com/cybozu-go/moco/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/cybozu-go/moco/compare/v0.38.0...v0.39.0
+[0.38.0]: https://github.com/cybozu-go/moco/compare/v0.37.0...v0.38.0
+[0.37.0]: https://github.com/cybozu-go/moco/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/cybozu-go/moco/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/cybozu-go/moco/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/cybozu-go/moco/compare/v0.33.0...v0.34.0
