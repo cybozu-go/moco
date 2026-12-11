@@ -4,9 +4,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+
+## [0.29.0] - 2026-12-11
 ### Added
-- Add a PodDisruptionBudget for moco-controller. It can be configured with the `podDisruptionBudget.(enabled,maxUnavailable)` values.
+- Add a PodDisruptionBudget for moco-controller. It can be configured with the `podDisruptionBudget.(enabled,maxUnavailable)` values. [#955](https://github.com/cybozu-go/moco/pull/955)
 - Add `podLabels` and `podAnnotations` values to set custom labels and annotations on moco-controller Pods. [#743](https://github.com/cybozu-go/moco/issues/743)
+
+### Changed
+- Bump version to v0.39.0 [#998](https://github.com/cybozu-go/moco/pull/998)
 
 ## [0.28.0] - 2026-10-30
 ### Changed
@@ -248,7 +253,9 @@ TEST SUITE: None
 
 This is the first release.
 
-[Unreleased]: https://github.com/cybozu-go/moco/compare/chart-v0.27.0...HEAD
+[Unreleased]: https://github.com/cybozu-go/moco/compare/chart-v0.29.0...HEAD
+[0.29.0]: https://github.com/cybozu-go/moco/compare/chart-v0.28.0...chart-v0.29.0
+[0.28.0]: https://github.com/cybozu-go/moco/compare/chart-v0.27.0...chart-v0.28.0
 [0.27.0]: https://github.com/cybozu-go/moco/compare/chart-v0.26.0...chart-v0.27.0
 [0.26.0]: https://github.com/cybozu-go/moco/compare/chart-v0.25.0...chart-v0.26.0
 [0.25.0]: https://github.com/cybozu-go/moco/compare/chart-v0.24.0...chart-v0.25.0
