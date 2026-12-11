@@ -51,7 +51,7 @@ MOCO also disables [`relay_log_recovery`](https://dev.mysql.com/doc/refman/8.0/e
 
 `mysqld` always starts with `super_read_only=1` to prevent erroneous writes, and with `skip_replica_start` to prevent misconfigured replication.
 
-[`moco-agent`][agent], a sidecar container for MOCO, initializes MySQL users and plugins.  At the end of the initialization, it issues `RESET MASTER | RESET BINARY LOGS AND GTIDS` to clear [executed GTID set](https://dev.mysql.com/doc/refman/8.0/en/replication-options-gtids.html#sysvar_gtid_executed).
+[`moco-agent`][agent], a sidecar container for MOCO, initializes MySQL users and plugins.  At the end of the initialization, it issues `RESET BINARY LOGS AND GTIDS` to clear [executed GTID set](https://dev.mysql.com/doc/refman/8.0/en/replication-options-gtids.html#sysvar_gtid_executed).
 
 `moco-agent` also provides a readiness probe for `mysqld` container.  If a replica instance does not start replication threads or is too delayed to execute transactions, the container and the Pod will be determined as unready.
 

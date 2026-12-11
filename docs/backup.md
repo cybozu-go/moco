@@ -139,7 +139,7 @@ Finally, the Job updates MySQLCluster status field with the following informatio
 - The time spent on the backup
 - The ordinal of the backup source instance
 - `server_uuid` of the instance (to check whether the instance was re-initialized or not)
-- The binlog filename in `SHOW MASTER STATUS | SHOW BINARY LOG STATUS` output.
+- The binlog filename in `SHOW BINARY LOG STATUS` output.
 - The size of the tarball of the dumped files
 - The size of the tarball of the binlog files
 - The maximum usage of the working directory

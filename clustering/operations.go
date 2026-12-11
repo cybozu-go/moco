@@ -633,7 +633,7 @@ func (p *managerProcess) configureReplica(ctx context.Context, ss *StatusSet, in
 		}
 	}
 
-	// if the binlog required by the replica instance is not existing in the new primary instance, some data may be missing when `CHANGE MASTER TO' is executed.
+	// if the binlog required by the replica instance is not existing in the new primary instance, some data may be missing when `CHANGE REPLICATION SOURCE TO' is executed.
 	// use SubtractGTID to ensure no data is missing when switching.
 	if sub, err := op.SubtractGTID(ctx, ss.MySQLStatus[ss.Primary].GlobalVariables.PurgedGTID, ss.MySQLStatus[index].GlobalVariables.ExecutedGTID); err != nil {
 		return false, err
