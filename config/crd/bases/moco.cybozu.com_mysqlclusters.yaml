@@ -9528,6 +9528,11 @@ spec:
               errantReplicas:
                 description: ErrantReplicas is the number of instances that...
                 type: integer
+              observedGeneration:
+                description: ObservedGeneration is the most recent generation...
+                format: int64
+                minimum: 0
+                type: integer
               reconcileInfo:
                 description: ReconcileInfo represents version information for...
                 properties:

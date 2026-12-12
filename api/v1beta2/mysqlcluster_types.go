@@ -714,6 +714,14 @@ type MySQLClusterStatus struct {
 	// ReconcileInfo represents version information for reconciler.
 	// +optional
 	ReconcileInfo ReconcileInfo `json:"reconcileInfo"`
+
+	// ObservedGeneration is the most recent generation of the MySQLCluster that the reconciler has observed.
+	// It is set in the same status update as reconcileInfo.generation and has the same value.
+	// When it matches metadata.generation, the reconciler has observed the current spec.
+	// It does not mean that the reconciliation succeeded or that the MySQL cluster is healthy.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 }
 
 const (
