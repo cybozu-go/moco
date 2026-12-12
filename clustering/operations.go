@@ -25,6 +25,9 @@ const (
 var (
 	waitForCloneRestartDuration = 3 * time.Second
 	waitForRoleChangeDuration   = 300 * time.Millisecond
+
+	// cloneRestartPollInterval is the interval between status polls while a replica restarts after clone.
+	cloneRestartPollInterval = 1 * time.Second
 )
 
 func init() {
@@ -619,17 +622,21 @@ func (p *managerProcess) configureReplica(ctx context.Context, ss *StatusSet, in
 
 		// wait until the instance restarts after clone
 		time.Sleep(waitForCloneRestartDuration)
+		var pollErr error
 		for range 60 {
 			select {
-			case <-time.After(1 * time.Second):
+			case <-time.After(cloneRestartPollInterval):
 			case <-ctx.Done():
 				return false, ctx.Err()
 			}
 
-			_, err := op.GetStatus(ctx)
-			if err == nil {
+			_, pollErr = op.GetStatus(ctx)
+			if pollErr == nil {
 				break
 			}
+		}
+		if pollErr != nil {
+			return false, fmt.Errorf("instance %d did not become available after clone: %w", index, pollErr)
 		}
 	}
 
