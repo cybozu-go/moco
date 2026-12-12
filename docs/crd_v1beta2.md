@@ -269,6 +269,7 @@ _Appears in:_
 | `restoredTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta)_ | RestoredTime is the time when the cluster data is restored. |  | Optional: \{\} <br /> |
 | `cloned` _boolean_ | Cloned indicates if the initial cloning from an external source has been completed. |  | Optional: \{\} <br /> |
 | `reconcileInfo` _[ReconcileInfo](#reconcileinfo)_ | ReconcileInfo represents version information for reconciler. |  | Optional: \{\} <br /> |
+| `observedGeneration` _integer_ | ObservedGeneration is the most recent generation of the MySQLCluster that the reconciler has observed.<br />It is set in the same status update as reconcileInfo.generation and has the same value.<br />When it matches metadata.generation, the reconciler has observed the current spec.<br />It does not mean that the reconciliation succeeded or that the MySQL cluster is healthy. |  | Minimum: 0 <br />Optional: \{\} <br /> |
 
 
 #### ObjectMeta
