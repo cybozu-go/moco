@@ -5,33 +5,25 @@ import (
 	"fmt"
 )
 
-const semiSyncMasterTimeout = 24 * 60 * 60 * 1000
+const semiSyncSourceTimeout = 24 * 60 * 60 * 1000
 
 func (o *operator) ConfigureReplica(ctx context.Context, primary AccessInfo, semisync bool) error {
+	names, err := detectSemiSyncNames(ctx, o.db)
+	if err != nil {
+		return fmt.Errorf("failed to detect semi-sync plugin: %w", err)
+	}
 	if _, err := o.db.ExecContext(ctx, `STOP REPLICA`); err != nil {
 		return fmt.Errorf("failed to stop replica: %w", err)
 	}
-	var version string
-	if err := o.db.GetContext(ctx, &version, `SELECT SUBSTRING_INDEX(VERSION(), '.', 2)`); err != nil {
-		return fmt.Errorf("failed to get version: %w", err)
-	}
-	var cmd string
-	switch version {
-	case "8.4":
-		cmd = `CHANGE REPLICATION SOURCE TO SOURCE_HOST = :Host, SOURCE_PORT = :Port, SOURCE_USER = :User, SOURCE_PASSWORD = :Password, SOURCE_AUTO_POSITION = 1, GET_SOURCE_PUBLIC_KEY = 1`
-	case "8.0":
-		cmd = `CHANGE MASTER TO MASTER_HOST = :Host, MASTER_PORT = :Port, MASTER_USER = :User, MASTER_PASSWORD = :Password, MASTER_AUTO_POSITION = 1, GET_MASTER_PUBLIC_KEY = 1`
-	default:
-		return fmt.Errorf("unsupported version: %s", version)
-	}
+	cmd := `CHANGE REPLICATION SOURCE TO SOURCE_HOST = :Host, SOURCE_PORT = :Port, SOURCE_USER = :User, SOURCE_PASSWORD = :Password, SOURCE_AUTO_POSITION = 1, GET_SOURCE_PUBLIC_KEY = 1`
 	if _, err := o.db.NamedExecContext(ctx, cmd, primary); err != nil {
 		return fmt.Errorf("failed to change primary: %w", err)
 	}
-	if _, err := o.db.ExecContext(ctx, "SET GLOBAL rpl_semi_sync_slave_enabled=?", semisync); err != nil {
-		return fmt.Errorf("failed to set rpl_semi_sync_slave_enabled: %w", err)
+	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=?", names.ReplicaEnabled), semisync); err != nil {
+		return fmt.Errorf("failed to set %s: %w", names.ReplicaEnabled, err)
 	}
-	if _, err := o.db.ExecContext(ctx, "SET GLOBAL rpl_semi_sync_master_enabled=OFF"); err != nil {
-		return fmt.Errorf("failed to disable rpl_semi_sync_master_enabled: %w", err)
+	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=OFF", names.SourceEnabled)); err != nil {
+		return fmt.Errorf("failed to disable %s: %w", names.SourceEnabled, err)
 	}
 	if _, err := o.db.ExecContext(ctx, `START REPLICA`); err != nil {
 		return fmt.Errorf("failed to start replica: %w", err)
@@ -40,13 +32,17 @@ func (o *operator) ConfigureReplica(ctx context.Context, primary AccessInfo, sem
 }
 
 func (o *operator) ConfigurePrimary(ctx context.Context, waitForCount int) error {
-	if _, err := o.db.ExecContext(ctx, "SET GLOBAL rpl_semi_sync_master_timeout=?", semiSyncMasterTimeout); err != nil {
-		return fmt.Errorf("failed to set rpl_semi_sync_master_timeout count: %w", err)
+	names, err := detectSemiSyncNames(ctx, o.db)
+	if err != nil {
+		return fmt.Errorf("failed to detect semi-sync plugin: %w", err)
 	}
-	if _, err := o.db.ExecContext(ctx, "SET GLOBAL rpl_semi_sync_master_wait_for_slave_count=?", waitForCount); err != nil {
-		return fmt.Errorf("failed to set rpl_semi_sync_master_wait_for_slave_count count: %w", err)
+	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=?", names.SourceTimeout), semiSyncSourceTimeout); err != nil {
+		return fmt.Errorf("failed to set %s: %w", names.SourceTimeout, err)
 	}
-	if _, err := o.db.ExecContext(ctx, "SET GLOBAL rpl_semi_sync_master_enabled=ON"); err != nil {
+	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=?", names.WaitForReplicaCount), waitForCount); err != nil {
+		return fmt.Errorf("failed to set %s: %w", names.WaitForReplicaCount, err)
+	}
+	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=ON", names.SourceEnabled)); err != nil {
 		return fmt.Errorf("failed to enable semi-sync primary: %w", err)
 	}
 	return nil
