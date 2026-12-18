@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e7290f7e.js";
+            window.path_to_searchindex_js = "searchindex-7de9482d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-832774ac.js"></script>
@@ -440,6 +440,7 @@
 <tr><td><code>restoredTime</code> <em><a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#time-v1-meta">Time</a></em></td><td>RestoredTime is the time when the cluster data is restored.</td><td></td><td>Optional: {} <br /></td></tr>
 <tr><td><code>cloned</code> <em>boolean</em></td><td>Cloned indicates if the initial cloning from an external source has been completed.</td><td></td><td>Optional: {} <br /></td></tr>
 <tr><td><code>reconcileInfo</code> <em><a href="#reconcileinfo">ReconcileInfo</a></em></td><td>ReconcileInfo represents version information for reconciler.</td><td></td><td>Optional: {} <br /></td></tr>
+<tr><td><code>observedGeneration</code> <em>integer</em></td><td>ObservedGeneration is the most recent generation of the MySQLCluster that the reconciler has observed.<br />It is set in the same status update as reconcileInfo.generation and has the same value.<br />When it matches metadata.generation, the reconciler has observed the current spec.<br />It does not mean that the reconciliation succeeded or that the MySQL cluster is healthy.</td><td></td><td>Minimum: 0 <br />Optional: {} <br /></td></tr>
 </tbody>
 </table>
 </div>
