@@ -425,6 +425,58 @@ var _ = Describe("MySQLCluster reconciler", func() {
 		}).Should(Equal([]byte("baz")))
 	})
 
+	It("should set status.observedGeneration to the observed generation", func() {
+		cluster := testNewMySQLCluster("test")
+		err := k8sClient.Create(ctx, cluster)
+		Expect(err).NotTo(HaveOccurred())
+
+		By("checking observedGeneration after creation")
+		var firstGeneration int64
+		Eventually(func(g Gomega) {
+			c := &mocov1beta2.MySQLCluster{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, c)).To(Succeed())
+			g.Expect(c.Status.ObservedGeneration).To(Equal(c.Generation))
+			g.Expect(c.Status.ObservedGeneration).To(Equal(c.Status.ReconcileInfo.Generation))
+			firstGeneration = c.Generation
+		}).Should(Succeed())
+
+		By("updating the spec")
+		Eventually(func(g Gomega) {
+			c := &mocov1beta2.MySQLCluster{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, c)).To(Succeed())
+			c.Spec.MaxDelaySecondsForPodDeletion = 30
+			g.Expect(k8sClient.Update(ctx, c)).To(Succeed())
+		}).Should(Succeed())
+
+		var secondGeneration int64
+		Eventually(func(g Gomega) {
+			c := &mocov1beta2.MySQLCluster{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, c)).To(Succeed())
+			g.Expect(c.Generation).To(BeNumerically(">", firstGeneration))
+			g.Expect(c.Status.ObservedGeneration).To(Equal(c.Generation))
+			g.Expect(c.Status.ObservedGeneration).To(Equal(c.Status.ReconcileInfo.Generation))
+			secondGeneration = c.Generation
+		}).Should(Succeed())
+
+		By("updating only the metadata")
+		Eventually(func(g Gomega) {
+			c := &mocov1beta2.MySQLCluster{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, c)).To(Succeed())
+			if c.Labels == nil {
+				c.Labels = map[string]string{}
+			}
+			c.Labels["observed-generation-test"] = "true"
+			g.Expect(k8sClient.Update(ctx, c)).To(Succeed())
+		}).Should(Succeed())
+
+		Consistently(func(g Gomega) {
+			c := &mocov1beta2.MySQLCluster{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, c)).To(Succeed())
+			g.Expect(c.Generation).To(Equal(secondGeneration))
+			g.Expect(c.Status.ObservedGeneration).To(Equal(secondGeneration))
+		}).Should(Succeed())
+	})
+
 	It("should create config maps for fluent-bit", func() {
 		cluster := testNewMySQLCluster("test")
 		err := k8sClient.Create(ctx, cluster)

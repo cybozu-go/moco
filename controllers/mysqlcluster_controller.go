@@ -1754,6 +1754,7 @@ func (r *MySQLClusterReconciler) updateStatus(ctx context.Context, cluster *moco
 
 	cluster.Status.ReconcileInfo.Generation = cluster.Generation
 	cluster.Status.ReconcileInfo.ReconcileVersion = 1
+	cluster.Status.ObservedGeneration = cluster.Generation
 
 	stsReady := metav1.ConditionFalse
 	reason := "StatefulSetNotReady"
