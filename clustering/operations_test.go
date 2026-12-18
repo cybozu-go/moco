@@ -60,7 +60,7 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 				st := &dbop.MySQLInstanceStatus{}
 				st.GlobalVariables.ExecutedGTID = executedGTID
 				st.GlobalVariables.SuperReadOnly = true
-				st.GlobalVariables.SemiSyncSlaveEnabled = true
+				st.GlobalVariables.SemiSyncReplicaEnabled = true
 				st.ReplicaStatus = &dbop.ReplicaStatus{
 					SourceHost:       cluster.PodHostname(0),
 					ReplicaIORunning: "Yes",
@@ -135,6 +135,7 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 // GTID check and replication setup. SubtractGTID uses the same token logic as
 // mockOperator, so an empty executed set does not cover "uuid:1-5".
 type postCloneOperator struct {
+	dbop.NopOperator
 	postClone    *dbop.MySQLInstanceStatus
 	subtractSet1 string
 	subtractSet2 string
