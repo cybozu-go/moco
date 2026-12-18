@@ -172,4 +172,41 @@ var _ = Describe("StatefulSet Webhook", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(r.Spec.UpdateStrategy.RollingUpdate.Partition).To(Equal(new(int32(5))))
 	})
+
+	DescribeTable("should not mutate StatefulSet not owned by a MySQLCluster",
+		func(ownerRefs []metav1.OwnerReference) {
+			r := makeStatefulSet()
+			r.OwnerReferences = ownerRefs
+			r.Spec.UpdateStrategy.RollingUpdate = &appsv1.RollingUpdateStatefulSetStrategy{
+				Partition: new(int32(1)),
+			}
+			err := k8sClient.Create(ctx, r)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(r.Spec.UpdateStrategy.RollingUpdate.Partition).To(Equal(new(int32(1))))
+
+			r.Spec.Replicas = new(int32(5))
+			err = k8sClient.Update(ctx, r)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(r.Spec.UpdateStrategy.RollingUpdate.Partition).To(Equal(new(int32(1))))
+
+			r.Annotations = map[string]string{constants.AnnForceRollingUpdate: "true"}
+			err = k8sClient.Update(ctx, r)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(r.Spec.UpdateStrategy.RollingUpdate).NotTo(BeNil())
+			Expect(r.Spec.UpdateStrategy.RollingUpdate.Partition).To(Equal(new(int32(1))))
+		},
+		Entry("when only the kind matches", []metav1.OwnerReference{
+			{APIVersion: "example.com/v1", Kind: "MySQLCluster", Name: "test", UID: "uid"},
+		}),
+		Entry("when only the API version matches", []metav1.OwnerReference{
+			{APIVersion: "moco.cybozu.com/v1beta2", Kind: "Other", Name: "test", UID: "uid"},
+		}),
+		Entry("when neither the kind nor the API version matches", []metav1.OwnerReference{
+			{APIVersion: "example.com/v1", Kind: "Other", Name: "test", UID: "uid"},
+		}),
+		Entry("when there is more than one owner", []metav1.OwnerReference{
+			{APIVersion: "moco.cybozu.com/v1beta2", Kind: "MySQLCluster", Name: "test", UID: "uid"},
+			{APIVersion: "example.com/v1", Kind: "Other", Name: "other", UID: "uid2"},
+		}),
+	)
 })
