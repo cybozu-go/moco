@@ -2,6 +2,7 @@ package clustering
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	agent "github.com/cybozu-go/moco-agent/proto"
@@ -24,9 +25,13 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 		waitForCloneRestartDuration = origWait
 	})
 
+	// Use distinct UUIDs because mockOperator subtracts whole comma-separated
+	// entries without interpreting GTID intervals.
 	const (
-		purgedGTID   = "uuid:1-5"
-		executedGTID = "uuid:1-5"
+		presentGTID  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa:1-3"
+		missingGTID  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb:1"
+		purgedGTID   = presentGTID + "," + missingGTID
+		executedGTID = purgedGTID + ",cccccccc-cccc-cccc-cccc-cccccccccccc:1"
 	)
 
 	passwd, err := password.NewMySQLPassword()
@@ -43,6 +48,7 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 		name           string
 		postClone      func() *dbop.MySQLInstanceStatus
 		wantConfigured bool
+		wantErr        string
 	}{
 		{
 			name: "configures replication when post-clone status is unconfigured",
@@ -69,6 +75,17 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 			},
 			wantConfigured: false,
 		},
+		{
+			name: "rejects replication when the clone lacks a purged transaction",
+			postClone: func() *dbop.MySQLInstanceStatus {
+				st := &dbop.MySQLInstanceStatus{}
+				st.GlobalVariables.ExecutedGTID = presentGTID
+				st.GlobalVariables.SuperReadOnly = true
+				return st
+			},
+			wantConfigured: false,
+			wantErr:        "binlog containing transactions " + missingGTID + " required for instance 1",
+		},
 	}
 
 	for _, tc := range tests {
@@ -80,8 +97,8 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 			preClone := &dbop.MySQLInstanceStatus{}
 			preClone.GlobalVariables.SuperReadOnly = true
 
-			// Cloned data already contains the transactions the primary has purged.
 			postClone := tc.postClone()
+			wantExecuted := postClone.GlobalVariables.ExecutedGTID
 
 			op := &postCloneOperator{postClone: postClone}
 			ag := &postCloneAgent{}
@@ -104,10 +121,16 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 			}
 
 			redo, err := p.configureReplica(context.Background(), ss, 1)
-			if err != nil {
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("configureReplica error = %v, want it to contain %q", err, tc.wantErr)
+				}
+				if redo {
+					t.Fatal("configureReplica returned redo=true for a missing transaction")
+				}
+			} else if err != nil {
 				t.Fatalf("configureReplica returned an error: %v", err)
-			}
-			if !redo {
+			} else if !redo {
 				t.Fatal("configureReplica returned redo=false")
 			}
 			if !ag.cloned {
@@ -116,8 +139,8 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 			if ss.MySQLStatus[1] != postClone {
 				t.Fatalf("replica status was not updated to the post-clone status: executed=%q", ss.MySQLStatus[1].GlobalVariables.ExecutedGTID)
 			}
-			if op.subtractSet1 != purgedGTID || op.subtractSet2 != executedGTID {
-				t.Fatalf("SubtractGTID(%q, %q), want (%q, %q)", op.subtractSet1, op.subtractSet2, purgedGTID, executedGTID)
+			if op.subtractSet1 != purgedGTID || op.subtractSet2 != wantExecuted {
+				t.Fatalf("SubtractGTID(%q, %q), want (%q, %q)", op.subtractSet1, op.subtractSet2, purgedGTID, wantExecuted)
 			}
 			if op.configured != tc.wantConfigured {
 				t.Fatalf("ConfigureReplica called=%v, want %v", op.configured, tc.wantConfigured)
@@ -132,8 +155,7 @@ func TestConfigureReplicaUsesPostCloneStatus(t *testing.T) {
 }
 
 // postCloneOperator serves the status fetched after a clone and records the
-// GTID check and replication setup. SubtractGTID uses the same token logic as
-// mockOperator, so an empty executed set does not cover "uuid:1-5".
+// GTID check and replication setup.
 type postCloneOperator struct {
 	dbop.NopOperator
 	postClone    *dbop.MySQLInstanceStatus
