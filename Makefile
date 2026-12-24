@@ -1,11 +1,14 @@
 KUBERNETES_VERSION = 1.36.4
 
 # Tool versions
-MYSQLSH_VERSION = 8.4.8-1
-OS_VERSION := $(shell . /etc/os-release; echo $$VERSION_ID)
+# The MySQL Shell version is defined in Dockerfile and shared with it.
+MYSQLSH_VERSION := $(shell awk -F= '/^ARG MYSQLSH_VERSION=/ {print $$2}' Dockerfile)
+MYSQLSH_GLIBC_VERSION := $(shell awk -F= '/^ARG MYSQLSH_GLIBC_VERSION=/ {print $$2}' Dockerfile)
+MYSQLSH_TARBALL := mysql-shell-$(MYSQLSH_VERSION)-linux-glibc$(MYSQLSH_GLIBC_VERSION)-x86-64bit.tar.gz
 
 # Test tools
 BIN_DIR := $(shell pwd)/bin
+MYSQLSH_DIR := $(BIN_DIR)/mysql-shell
 SUDO = sudo
 
 # for envtest
@@ -20,7 +23,7 @@ CONTROLLER_GEN := controller-gen
 CRD_REF_DOCS := crd-ref-docs
 MDBOOK := mdbook
 
-PKG_LIST := zstd python3 libpython3.8
+PKG_LIST := zstd
 ifneq ($(CI),true)
   # Don't install the mysql packages in GitHub Actions.
   # refs: https://github.com/actions/virtual-environments/pull/4674
@@ -120,9 +123,9 @@ test-dbop:
 
 .PHONY: test-bkop
 test-bkop:
-	@if which mysqlsh; then : ; else echo 'Run "make setup" to prepare test tools.'; exit 1; fi
+	@if [ -x $(MYSQLSH_DIR)/bin/mysqlsh ]; then : ; else echo 'Run "make setup" to prepare test tools.'; exit 1; fi
 	-docker network create test-moco
-	TEST_MYSQL=1 MYSQL_VERSION=$(MYSQL_VERSION) go test -v -count 1 -race ./pkg/bkop -ginkgo.v -ginkgo.randomize-all
+	TEST_MYSQL=1 MYSQL_VERSION=$(MYSQL_VERSION) PATH=$(MYSQLSH_DIR)/bin:$$PATH go test -v -count 1 -race ./pkg/bkop -ginkgo.v -ginkgo.randomize-all
 
 .PHONY: test
 test: aqua-install
@@ -160,9 +163,11 @@ aqua-install: ## Install tools managed by aqua
 setup:
 	$(SUDO) apt-get update
 	$(SUDO) apt-get install -y --no-install-recommends $(PKG_LIST)
-	curl -o /tmp/mysqlsh.deb -fsL https://dev.mysql.com/get/Downloads/MySQL-Shell/mysql-shell_$(MYSQLSH_VERSION)ubuntu$(OS_VERSION)_amd64.deb
-	$(SUDO) dpkg -i /tmp/mysqlsh.deb
-	rm -f /tmp/mysqlsh.deb
+	curl -o /tmp/mysqlsh.tar.gz -fsSL --retry 2 https://cdn.mysql.com/Downloads/MySQL-Shell/$(MYSQLSH_TARBALL) || curl -o /tmp/mysqlsh.tar.gz -fsSL --retry 2 https://cdn.mysql.com/archives/mysql-shell/$(MYSQLSH_TARBALL)
+	rm -rf $(MYSQLSH_DIR)
+	mkdir -p $(MYSQLSH_DIR)
+	tar -xf /tmp/mysqlsh.tar.gz -C $(MYSQLSH_DIR) --strip-components=1
+	rm -f /tmp/mysqlsh.tar.gz
 
 .PHONY: lint-ci
 lint-ci:
