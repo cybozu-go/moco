@@ -82,22 +82,21 @@ to reference the local source code.
 
 ## Updating MySQL binaries in moco-backup
 
-Edit the following lines in `Dockerfile`:
+Edit these version definitions in `Dockerfile`:
 
-```
-# The tag should be the latest one
-FROM ghcr.io/cybozu-go/moco/mysql:8.4.13.1 as mysql
+- The tag of the `FROM ghcr.io/cybozu-go/moco/mysql:<tag> as mysql` line.
+  Use the latest tag of the MySQL container image.
+- `ARG MYSQLSH_VERSION` and `ARG MYSQLSH_GLIBC_VERSION` for MySQL Shell.
 
-# See the below description for how to get the version string.
-ARG MYSQLSH_VERSION=8.4.8-1
-```
+The Dockerfile downloads the MySQL Shell "Linux - Generic" tarball.
+The available versions can be found in https://dev.mysql.com/downloads/shell/ .
 
-The MySQL shell debian package can be found in https://dev.mysql.com/downloads/shell/ .
+1. Choose "Linux - Generic".
+2. Find the file named `mysql-shell-<version>-linux-glibc<glibc version>-x86-64bit.tar.gz`.
+3. Update `MYSQLSH_VERSION` and `MYSQLSH_GLIBC_VERSION` in `Dockerfile` to match the file name.
 
-1. Choose "Ubuntu Linux"
-2. Choose `mysql-shell_*ubuntu*_amd64.deb` (not a `dbgsym` image) and click "Download" button.
-3. Copy the URL from the link whose text reads `No thanks, just start my download.`.
-4. Update `MYSQLSH_VERSION` in `Dockerfile`.
+`make setup` installs the same MySQL Shell version for tests.
+The Makefile reads the version from `Dockerfile`, so there is nothing else to update.
 
 ## Updating tools used for tests
 

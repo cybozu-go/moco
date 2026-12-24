@@ -26,8 +26,7 @@ FROM --platform=$TARGETPLATFORM ghcr.io/cybozu-go/moco/mysql:8.4.13.1 as mysql
 FROM --platform=$TARGETPLATFORM ghcr.io/cybozu/ubuntu:24.04
 LABEL org.opencontainers.image.source=https://github.com/cybozu-go/moco
 
-# https://bugs.mysql.com/bug.php?id=121027
-ARG MYSQLSH_VERSION=8.4.8
+ARG MYSQLSH_VERSION=26.10.0.1
 ARG MYSQLSH_GLIBC_VERSION=2.28
 ARG TARGETARCH
 
@@ -46,7 +45,7 @@ RUN apt-get update \
   # MySQL removes a version from the download site once a newer one is released,
   # so fall back to the archive site.
   && (curl -o /tmp/mysqlsh.tar.gz -fsSL --retry 2 "https://cdn.mysql.com/Downloads/MySQL-Shell/${MYSQLSH_TARBALL}" \
-      || curl -o /tmp/mysqlsh.tar.gz -fsSL --retry 2 "https://cdn.mysql.com/archives/mysql-shell/${MYSQLSH_TARBALL}") \
+  || curl -o /tmp/mysqlsh.tar.gz -fsSL --retry 2 "https://cdn.mysql.com/archives/mysql-shell/${MYSQLSH_TARBALL}") \
   && mkdir /usr/local/mysql-shell \
   && tar -xf /tmp/mysqlsh.tar.gz -C /usr/local/mysql-shell --strip-components=1 \
   && rm -f /tmp/mysqlsh.tar.gz
