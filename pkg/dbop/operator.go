@@ -129,11 +129,12 @@ func (f defaultFactory) New(ctx context.Context, cluster *mocov1beta2.MySQLClust
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxIdleTime(30 * time.Second)
 	return &operator{
-		namespace: cluster.Namespace,
-		name:      cluster.PodName(index),
-		passwd:    pwd,
-		index:     index,
-		db:        db,
+		namespace:          cluster.Namespace,
+		name:               cluster.PodName(index),
+		passwd:             pwd,
+		index:              index,
+		db:                 db,
+		denyLegacySemiSync: cluster.Annotations[constants.AnnMigrateSemiSyncPlugins] == "true",
 	}, nil
 }
 
@@ -145,6 +146,11 @@ type operator struct {
 	passwd    *password.MySQLPassword
 	index     int
 	db        *sqlx.DB
+
+	// denyLegacySemiSync refuses to enable semi-sync through the legacy
+	// plugin names, so that the migration by moco-agent is never deferred
+	// by this cluster's own reconciliation.
+	denyLegacySemiSync bool
 }
 
 var _ Operator = &operator{}

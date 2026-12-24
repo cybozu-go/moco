@@ -1114,6 +1114,10 @@ dummyKey: dummyValue
 		err = k8sClient.Get(ctx, client.ObjectKey{Namespace: "test", Name: "test"}, cluster)
 		Expect(err).NotTo(HaveOccurred())
 
+		if cluster.Annotations == nil {
+			cluster.Annotations = map[string]string{}
+		}
+		cluster.Annotations[constants.AnnMigrateSemiSyncPlugins] = "true"
 		cluster.Spec.Replicas = 5
 		cluster.Spec.ReplicationSourceSecretName = nil
 		cluster.Spec.Collectors = []string{"engine_innodb_status", "info_schema.innodb_metrics"}
@@ -1264,6 +1268,7 @@ dummyKey: dummyValue
 		Expect(agentContainer.Args).To(ContainElement("0 * * * *"))
 		Expect(agentContainer.Args).To(ContainElement("1024"))
 		Expect(agentContainer.Args).To(ContainElements("--mysqld-localhost", "true"))
+		Expect(agentContainer.Args).To(ContainElement("--migrate-semi-sync-plugins"))
 		Expect(agentContainer.Resources.Requests).To(Equal(corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m")}))
 		Expect(agentContainer.Resources.Limits).To(Equal(corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m")}))
 		Expect(agentContainer.SecurityContext).NotTo(BeNil())

@@ -199,11 +199,12 @@ func newTestOperator(cluster *mocov1beta2.MySQLCluster, pwd *password.MySQLPassw
 	udb.SetConnMaxIdleTime(30 * time.Second)
 
 	return &operator{
-		namespace: cluster.Namespace,
-		name:      cluster.PodName(index),
-		passwd:    pwd,
-		index:     index,
-		db:        udb,
+		namespace:          cluster.Namespace,
+		name:               cluster.PodName(index),
+		passwd:             pwd,
+		index:              index,
+		db:                 udb,
+		denyLegacySemiSync: cluster.Annotations[constants.AnnMigrateSemiSyncPlugins] == "true",
 	}, nil
 }
 
