@@ -12,6 +12,9 @@ func (o *operator) ConfigureReplica(ctx context.Context, primary AccessInfo, sem
 	if err != nil {
 		return fmt.Errorf("failed to detect semi-sync plugin: %w", err)
 	}
+	if o.denyLegacySemiSync && semisync && names.ReplicaPluginName == masterSlaveNames.ReplicaPluginName {
+		return fmt.Errorf("refusing to enable semi-sync via the legacy plugin %s until moco-agent migrates it", names.ReplicaPluginName)
+	}
 	if _, err := o.db.ExecContext(ctx, `STOP REPLICA`); err != nil {
 		return fmt.Errorf("failed to stop replica: %w", err)
 	}
@@ -35,6 +38,9 @@ func (o *operator) ConfigurePrimary(ctx context.Context, waitForCount int) error
 	names, err := detectSemiSyncNames(ctx, o.db)
 	if err != nil {
 		return fmt.Errorf("failed to detect semi-sync plugin: %w", err)
+	}
+	if o.denyLegacySemiSync && names.SourcePluginName == masterSlaveNames.SourcePluginName {
+		return fmt.Errorf("refusing to enable semi-sync via the legacy plugin %s until moco-agent migrates it", names.SourcePluginName)
 	}
 	if _, err := o.db.ExecContext(ctx, fmt.Sprintf("SET GLOBAL %s=?", names.SourceTimeout), semiSyncSourceTimeout); err != nil {
 		return fmt.Errorf("failed to set %s: %w", names.SourceTimeout, err)

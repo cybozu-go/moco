@@ -138,6 +138,10 @@ func (r *MySQLClusterReconciler) makeV1AgentContainer(cluster *mocov1beta2.MySQL
 		c.WithArgs(constants.MocoMySQLDLocalhostFlag, strconv.FormatBool(cluster.Spec.AgentUseLocalhost))
 	}
 
+	if cluster.Annotations[constants.AnnMigrateSemiSyncPlugins] == "true" {
+		c.WithArgs("--migrate-semi-sync-plugins")
+	}
+
 	c.WithVolumeMounts(
 		corev1ac.VolumeMount().
 			WithName(constants.RunVolumeName).
