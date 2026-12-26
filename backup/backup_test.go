@@ -16,12 +16,17 @@ import (
 )
 
 type getUUIDSetMockOp struct {
-	closed bool
-	uuid   string
+	closed  bool
+	uuid    string
+	refused int // number of connections to refuse
 }
 
 func (o *getUUIDSetMockOp) Ping() error {
-	panic("not implemented")
+	if o.refused > 0 {
+		o.refused--
+		return errors.New("connection refused")
+	}
+	return nil
 }
 
 func (o *getUUIDSetMockOp) Close() {
@@ -29,6 +34,9 @@ func (o *getUUIDSetMockOp) Close() {
 }
 
 func (o *getUUIDSetMockOp) GetServerStatus(_ context.Context, st *bkop.ServerStatus) error {
+	if o.refused > 0 {
+		return errors.New("connection refused")
+	}
 	st.UUID = o.uuid
 	return nil
 }
@@ -83,14 +91,16 @@ func makePod3(ready0, ready1, ready2 bool) []*corev1.Pod {
 
 func TestGetUUIDSet(t *testing.T) {
 	var lastOp *getUUIDSetMockOp
+	var refused int
 	newOperator = func(host string, port int, user, password string, threads int) (bkop.Operator, error) {
-		lastOp = &getUUIDSetMockOp{uuid: "123"}
+		lastOp = &getUUIDSetMockOp{uuid: "123", refused: refused}
 		return lastOp, nil
 	}
 
 	testCases := []struct {
-		name string
-		pods []*corev1.Pod
+		name    string
+		pods    []*corev1.Pod
+		refused int
 
 		expected map[string]string
 	}{
@@ -107,6 +117,12 @@ func TestGetUUIDSet(t *testing.T) {
 		{
 			name:     "single-ready",
 			pods:     makePod1(true),
+			expected: map[string]string{"0": "123"},
+		},
+		{
+			name:     "single-ready-refused-at-first",
+			pods:     makePod1(true),
+			refused:  1,
 			expected: map[string]string{"0": "123"},
 		},
 		{
@@ -139,6 +155,7 @@ func TestGetUUIDSet(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			lastOp = nil
+			refused = tc.refused
 			bm := &BackupManager{
 				cluster: &mocov1beta2.MySQLCluster{},
 				status: bkop.ServerStatus{

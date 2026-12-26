@@ -24,6 +24,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/wait"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/reference"
@@ -220,6 +221,14 @@ func (bm *BackupManager) GetUUIDSet(ctx context.Context, pods []*corev1.Pod) (ma
 				return nil, fmt.Errorf("failed to create operator: %w", err)
 			}
 			defer op.Close()
+
+			// A NetworkPolicy may not allow a new Pod to connect right away.
+			if err := wait.PollUntilContextTimeout(ctx, time.Second, 30*time.Second, true, func(context.Context) (bool, error) {
+				return op.Ping() == nil, nil
+			}); err != nil {
+				bm.log.Error(err, "failed to connect to mysqld", "index", i)
+				continue
+			}
 
 			if err := op.GetServerStatus(ctx, &bm.status); err != nil {
 				continue
