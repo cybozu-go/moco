@@ -1,3 +1,4 @@
+{{- $controllerHarding := .Values.controllerHarding | default dict -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -74,6 +75,10 @@ spec:
           {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
+            {{- if $controllerHarding.enabled }}
+            capabilities:
+              drop: ["ALL"]
+            {{- end }}
             readOnlyRootFilesystem: true
           volumeMounts:
             - mountPath: /tmp/k8s-webhook-server/serving-certs
@@ -87,6 +92,10 @@ spec:
       {{- end }}
       securityContext:
         runAsNonRoot: true
+        {{- if $controllerHarding.enabled }}
+        seccompProfile:
+          type: RuntimeDefault
+        {{- end }}
       serviceAccountName: moco-controller-manager
       terminationGracePeriodSeconds: 10
       {{- with .Values.imagePullSecrets }}

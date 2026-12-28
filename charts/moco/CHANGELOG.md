@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Set `controllerHarding.enabled` to `true` to use the `RuntimeDefault` seccomp profile for moco-controller Pods and drop all Linux capabilities from the controller container. It defaults to `false`.
 
 ## [0.29.0] - 2026-12-11
 ### Added

@@ -49,6 +49,10 @@ podLabels: {}
 # podAnnotations -- Annotations to add to the moco-controller Pods. Annotations managed by the chart take precedence.
 podAnnotations: {}
 
+controllerHarding:
+  # controllerHarding.enabled -- Use the RuntimeDefault seccomp profile for moco-controller Pods and drop all Linux capabilities from the controller container.
+  enabled: false
+
 podDisruptionBudget:
   # podDisruptionBudget.enabled -- Create a PodDisruptionBudget for moco-controller.
   enabled: true

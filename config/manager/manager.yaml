@@ -24,6 +24,8 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: moco-controller
         image: ghcr.io/cybozu-go/moco:latest
@@ -34,6 +36,8 @@ spec:
               fieldPath: metadata.namespace
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
           readOnlyRootFilesystem: true
         ports:
         - name: health
