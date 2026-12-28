@@ -1,4 +1,6 @@
-{{- $controllerHarding := .Values.controllerHarding | default dict -}}
+{{- /* Upgrades with --reuse-values can lack the security context defaults in values.yaml. */ -}}
+{{- $podDefaults := dict "runAsNonRoot" true -}}
+{{- $containerDefaults := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -74,12 +76,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           securityContext:
-            allowPrivilegeEscalation: false
-            {{- if $controllerHarding.enabled }}
-            capabilities:
-              drop: ["ALL"]
-            {{- end }}
-            readOnlyRootFilesystem: true
+            {{- mergeOverwrite $containerDefaults (.Values.containerSecurityContext | default dict) | toYaml | nindent 12 }}
           volumeMounts:
             - mountPath: /tmp/k8s-webhook-server/serving-certs
               name: cert
@@ -91,11 +88,7 @@ spec:
       priorityClassName: {{ quote . }}
       {{- end }}
       securityContext:
-        runAsNonRoot: true
-        {{- if $controllerHarding.enabled }}
-        seccompProfile:
-          type: RuntimeDefault
-        {{- end }}
+        {{- mergeOverwrite $podDefaults (.Values.podSecurityContext | default dict) | toYaml | nindent 8 }}
       serviceAccountName: moco-controller-manager
       terminationGracePeriodSeconds: 10
       {{- with .Values.imagePullSecrets }}
