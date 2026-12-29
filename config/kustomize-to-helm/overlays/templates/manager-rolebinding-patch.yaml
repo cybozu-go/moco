@@ -1,0 +1,7 @@
+# The chart renders this binding in templates/manager-rolebinding.yaml:
+# a ClusterRoleBinding, or RoleBindings when watchNamespaces is set.
+$patch: delete
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: manager-rolebinding

@@ -16,6 +16,7 @@ labels:
 
 patches:
 - path: webhookcainjection-patch.yaml
+- path: manager-rolebinding-patch.yaml
 
 transformers:
 - label-transformer.yaml

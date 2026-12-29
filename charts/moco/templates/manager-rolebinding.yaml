@@ -1,0 +1,73 @@
+{{- if .Values.watchNamespaces }}
+{{- /*
+moco-controller watches only these namespaces and its own namespace.
+RoleBindings to moco-manager-role give it the rules of that ClusterRole in
+these namespaces only. StorageClasses are cluster-scoped, so they need their
+own ClusterRole.
+*/}}
+{{- $namespaces := uniq (append (compact .Values.watchNamespaces) .Release.Namespace) }}
+{{- range $namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: moco-manager-rolebinding
+  namespace: {{ . }}
+  labels:
+    {{- include "moco.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: moco-manager-role
+subjects:
+  - kind: ServiceAccount
+    name: moco-controller-manager
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: moco-manager-cluster-role
+  labels:
+    {{- include "moco.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - storageclasses
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: moco-manager-cluster-rolebinding
+  labels:
+    {{- include "moco.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: moco-manager-cluster-role
+subjects:
+  - kind: ServiceAccount
+    name: moco-controller-manager
+    namespace: {{ .Release.Namespace }}
+{{- else }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: moco-manager-rolebinding
+  labels:
+    {{- include "moco.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: moco-manager-role
+subjects:
+  - kind: ServiceAccount
+    name: moco-controller-manager
+    namespace: {{ .Release.Namespace }}
+{{- end }}

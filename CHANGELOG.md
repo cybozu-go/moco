@@ -5,6 +5,10 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add the `--watch-namespaces` flag to limit moco-controller to some namespaces
+
 ## [0.39.0] - 2026-12-11
 
 ### ⚠️ Breaking Changes

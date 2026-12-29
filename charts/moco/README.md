@@ -48,6 +48,7 @@ $ helm install --create-namespace --namespace moco-system moco -f values.yaml mo
 | resources                             | object | `{"requests":{"cpu":"100m","memory":"20Mi"}}` | resources used by moco-controller.                                           |
 | crds.enabled                          | bool   | `true`                                        | Install and update CRDs as part of the Helm chart.                           |
 | extraArgs                             | list   | `[]`                                          | Additional command line flags to pass to moco-controller binary.             |
+| watchNamespaces                       | list   | `[]`                                          | Namespaces that moco-controller manages. Empty means all namespaces.         |
 | nodeSelector                          | object | `{}`                                          | nodeSelector used by moco-controller.                                        |
 | affinity                              | object | `{}`                                          | affinity used by moco-controller.                                            |
 | tolerations                           | list   | `[]`                                          | tolerations used by moco-controller.                                         |
@@ -80,6 +81,31 @@ MOCO Helm Chart installs or updates CRDs by default. If you want to manage CRDs 
 
 Helm does not remove the CRDs due to the [`helm.sh/resource-policy: keep` annotation](https://helm.sh/docs/howto/charts_tips_and_tricks/#tell-helm-not-to-uninstall-a-resource).
 When uninstalling, please remove the CRDs manually.
+
+## Limiting moco-controller to some namespaces
+
+By default, moco-controller manages MySQLClusters in all namespaces.
+It has a ClusterRoleBinding to `moco-manager-role`, so it can read and write Secrets, Pods and other resources in every namespace.
+
+To limit moco-controller to some namespaces, list them in `watchNamespaces`:
+
+```yaml
+watchNamespaces:
+  - app1
+  - app2
+```
+
+With this setting:
+
+- moco-controller watches only these namespaces and its own namespace (the release namespace).
+- The chart creates a RoleBinding to `moco-manager-role` in each of these namespaces instead of the ClusterRoleBinding.
+  moco-controller has no access to Secrets in other namespaces.
+- A small ClusterRole lets moco-controller read StorageClasses, which are cluster-scoped.
+
+The namespaces must exist before you install or upgrade the chart.
+moco-controller ignores MySQLClusters in other namespaces.
+The webhooks still check them, but nothing reconciles them.
+To add a namespace, add it to `watchNamespaces` and upgrade the release. moco-controller restarts with the new list.
 
 ## Migrate to v0.11.0 or higher
 

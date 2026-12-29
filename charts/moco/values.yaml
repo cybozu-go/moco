@@ -28,6 +28,9 @@ crds:
 # extraArgs -- Additional command line flags to pass to moco-controller binary.
 extraArgs: []
 
+# watchNamespaces -- Namespaces of the MySQLClusters that moco-controller manages. Empty means all namespaces. When set, moco-controller gets RoleBindings in these namespaces and in its own namespace instead of a ClusterRoleBinding.
+watchNamespaces: []
+
 # nodeSelector -- nodeSelector used by moco-controller.
 nodeSelector: {}
 

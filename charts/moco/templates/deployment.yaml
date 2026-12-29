@@ -49,6 +49,9 @@ spec:
             - --mysqld-exporter-image
             - "{{ .repository }}:{{ .tag }}"
           {{- end }}
+          {{- with .Values.watchNamespaces }}
+            - --watch-namespaces={{ join "," (compact .) }}
+          {{- end }}
           {{- with .Values.extraArgs }}
             {{- toYaml . | nindent 12 }}
           {{- end }}
