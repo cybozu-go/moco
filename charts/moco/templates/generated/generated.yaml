@@ -336,24 +336,6 @@ subjects:
     name: moco-controller-manager
     namespace: '{{ .Release.Namespace }}'
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  labels:
-    app.kubernetes.io/managed-by: '{{ .Release.Service }}'
-    app.kubernetes.io/name: '{{ include "moco.name" . }}'
-    app.kubernetes.io/version: '{{ .Chart.AppVersion }}'
-    helm.sh/chart: '{{ include "moco.chart" . }}'
-  name: moco-manager-rolebinding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: moco-manager-role
-subjects:
-  - kind: ServiceAccount
-    name: moco-controller-manager
-    namespace: '{{ .Release.Namespace }}'
----
 apiVersion: v1
 kind: Service
 metadata:

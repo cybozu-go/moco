@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Add the `watchNamespaces` value. It limits moco-controller to the listed namespaces and replaces its ClusterRoleBinding with RoleBindings in these namespaces.
 
 ## [0.29.0] - 2026-12-11
 ### Added

@@ -42,6 +42,7 @@ var config struct {
 	partitionUpdateInterval       time.Duration
 	qps                           int
 	disableDefaultSecurityContext bool
+	watchNamespaces               []string
 	zapOpts                       zap.Options
 }
 
@@ -118,6 +119,7 @@ func init() {
 	// The default QPS is 20.
 	// https://github.com/kubernetes-sigs/controller-runtime/blob/a26de2d610c3cf4b2a02688534aaf5a65749c743/pkg/client/config/config.go#L84-L85
 	fs.IntVar(&config.qps, "apiserver-qps-throttle", 20, "The maximum QPS to the API server.")
+	fs.StringSliceVar(&config.watchNamespaces, "watch-namespaces", nil, "Namespaces of the MySQLClusters to manage. Empty means all namespaces. The namespace of moco-controller is always watched")
 
 	goflags := flag.NewFlagSet("klog", flag.ExitOnError)
 	klog.InitFlags(goflags)

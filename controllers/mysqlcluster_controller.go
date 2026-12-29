@@ -10,6 +10,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -136,6 +137,9 @@ type MySQLClusterReconciler struct {
 	MaxConcurrentReconciles       int
 	MySQLConfigMapHistoryLimit    int
 	DisableDefaultSecurityContext bool
+	// WatchNamespaces lists the namespaces of the MySQLClusters to manage.
+	// Empty means all namespaces.
+	WatchNamespaces []string
 }
 
 //+kubebuilder:rbac:groups=moco.cybozu.com,resources=mysqlclusters,verbs=get;list;watch;update;patch
@@ -1952,24 +1956,7 @@ func setControllerReferenceWithPVC(cluster *mocov1beta2.MySQLCluster, pvc *corev
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *MySQLClusterReconciler) SetupWithManager(ctx context.Context, mgr ctrl.Manager) error {
-	certHandler := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, a client.Object) []reconcile.Request {
-		// the certificate name is formatted as "moco-agent-<cluster.Namespace>.<cluster.Name>"
-		if a.GetNamespace() != r.SystemNamespace {
-			return nil
-		}
-
-		name := a.GetName()
-		if !strings.HasPrefix(name, "moco-agent-") {
-			return nil
-		}
-		fields := strings.SplitN(name[len("moco-agent-"):], ".", 2)
-		if len(fields) != 2 {
-			return nil
-		}
-		return []reconcile.Request{
-			{NamespacedName: types.NamespacedName{Namespace: fields[0], Name: fields[1]}},
-		}
-	})
+	certHandler := handler.EnqueueRequestsFromMapFunc(r.requestsForCertificate)
 
 	requestsForIndexedClusters := func(ctx context.Context, namespace, field, value string) []reconcile.Request {
 		clusters := &mocov1beta2.MySQLClusterList{}
@@ -2031,4 +2018,34 @@ func (r *MySQLClusterReconciler) SetupWithManager(ctx context.Context, mgr ctrl.
 			controller.Options{MaxConcurrentReconciles: r.MaxConcurrentReconciles},
 		).
 		Complete(r)
+}
+
+// watchesNamespace returns true if the reconciler manages MySQLClusters in the namespace.
+// With WatchNamespaces, the cache also covers the system namespace, so it is managed too.
+func (r *MySQLClusterReconciler) watchesNamespace(namespace string) bool {
+	return len(r.WatchNamespaces) == 0 || namespace == r.SystemNamespace || slices.Contains(r.WatchNamespaces, namespace)
+}
+
+// requestsForCertificate maps a certificate in the system namespace to its MySQLCluster.
+// The certificate name is formatted as "moco-agent-<cluster.Namespace>.<cluster.Name>".
+// Certificates of clusters in namespaces that the reconciler does not manage are ignored.
+func (r *MySQLClusterReconciler) requestsForCertificate(_ context.Context, a client.Object) []reconcile.Request {
+	if a.GetNamespace() != r.SystemNamespace {
+		return nil
+	}
+
+	name := a.GetName()
+	if !strings.HasPrefix(name, "moco-agent-") {
+		return nil
+	}
+	fields := strings.SplitN(name[len("moco-agent-"):], ".", 2)
+	if len(fields) != 2 {
+		return nil
+	}
+	if !r.watchesNamespace(fields[0]) {
+		return nil
+	}
+	return []reconcile.Request{
+		{NamespacedName: types.NamespacedName{Namespace: fields[0], Name: fields[1]}},
+	}
 }

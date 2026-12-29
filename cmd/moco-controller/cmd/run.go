@@ -69,6 +69,11 @@ func subMain(ns, addr string, port int) error {
 	restCfg.QPS = float32(config.qps)
 	restCfg.Burst = int(restCfg.QPS * 1.5)
 
+	watchNamespaces := normalizeNamespaces(config.watchNamespaces)
+	if len(watchNamespaces) > 0 {
+		setupLog.Info("watching some namespaces only", "namespaces", watchNamespaces, "systemNamespace", ns)
+	}
+
 	mgr, err := ctrl.NewManager(restCfg, ctrl.Options{
 		Scheme: scheme,
 		Metrics: metricsserver.Options{
@@ -79,6 +84,7 @@ func subMain(ns, addr string, port int) error {
 		LeaderElection:          true,
 		LeaderElectionID:        config.leaderElectionID,
 		LeaderElectionNamespace: ns,
+		Cache:                   cacheOptions(watchNamespaces, ns),
 		WebhookServer: webhook.NewServer(webhook.Options{
 			Host:    addr,
 			Port:    port,
@@ -119,6 +125,7 @@ func subMain(ns, addr string, port int) error {
 		MaxConcurrentReconciles:       config.maxConcurrentReconciles,
 		MySQLConfigMapHistoryLimit:    config.mySQLConfigMapHistoryLimit,
 		DisableDefaultSecurityContext: config.disableDefaultSecurityContext,
+		WatchNamespaces:               watchNamespaces,
 	}).SetupWithManager(ctx, mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "MySQLCluster")
 		return err

@@ -35,6 +35,7 @@ Flags:
   -v, --v Level                             number for the log level verbosity (only for klog entries, e.g. from client-go). --zap-log-level needs to be raised as well to see them
       --version                             version for moco-controller
       --vmodule moduleSpec                  comma-separated list of pattern=N settings for file-filtered logging (only for klog entries, e.g. from client-go)
+      --watch-namespaces strings            Namespaces of the MySQLClusters to manage. Empty means all namespaces. The namespace of moco-controller is always watched
       --webhook-addr string                 Listen address for the webhook endpoint (default ":9443")
       --zap-devel                           Development Mode defaults(encoder=consoleEncoder,logLevel=Debug,stackTraceLevel=Warn). Production Mode defaults(encoder=jsonEncoder,logLevel=Info,stackTraceLevel=Error)
       --zap-encoder encoder                 Zap log encoding (one of 'json' or 'console')
@@ -42,3 +43,17 @@ Flags:
       --zap-stacktrace-level level          Zap Level at and above which stacktraces are captured (one of 'info', 'error', 'panic').
       --zap-time-encoding time-encoding     Zap time encoding (one of 'epoch', 'millis', 'nano', 'iso8601', 'rfc3339' or 'rfc3339nano'). Defaults to 'epoch'.
 ```
+
+## Watching some namespaces only
+
+By default, `moco-controller` manages MySQLClusters in all namespaces and needs a ClusterRoleBinding to its ClusterRole.
+
+With `--watch-namespaces`, `moco-controller` watches only the listed namespaces and its own namespace (`POD_NAMESPACE`).
+MOCO keeps a copy of the secrets and certificates of each cluster in its own namespace, so it always watches that namespace.
+In this mode, `moco-controller` needs:
+
+- a RoleBinding to its ClusterRole (`moco-manager-role` in the Helm chart) in each listed namespace and in its own namespace;
+- `get`, `list` and `watch` on `storageclasses`, which are cluster-scoped.
+
+MySQLClusters in other namespaces are ignored.
+The Helm chart sets all of this with the `watchNamespaces` value.
