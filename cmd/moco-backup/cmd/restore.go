@@ -28,16 +28,18 @@ USERS:             The target users to restore.  If USERS is empty, all users ar
 	Args: cobra.ExactArgs(8),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		maxRetry := 3
-		for range maxRetry {
+		for i := range maxRetry {
 			if err := runRestore(cmd, args); err != backup.ErrBadConnection {
 				return err
 			}
 
-			fmt.Fprintf(os.Stderr, "bad connection: retrying...\n")
-			time.Sleep(1 * time.Second)
+			if i < maxRetry-1 {
+				fmt.Fprintf(os.Stderr, "bad connection: retrying...\n")
+				time.Sleep(1 * time.Second)
+			}
 		}
 
-		return nil
+		return fmt.Errorf("failed to restore after %d attempts: %w", maxRetry, backup.ErrBadConnection)
 	},
 }
 
