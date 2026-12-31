@@ -55,12 +55,34 @@ $ helm install --create-namespace --namespace moco-system moco -f values.yaml mo
 | priorityClassName                     | string | `""`                                          | PriorityClass used by moco-controller.                                       |
 | podLabels                             | object | `{}`                                          | Labels to add to the moco-controller Pods. Labels managed by the chart take precedence. |
 | podAnnotations                        | object | `{}`                                          | Annotations to add to the moco-controller Pods. Annotations managed by the chart take precedence. |
+| podSecurityContext                    | object | `{"runAsNonRoot":true}`                       | Pod security context for moco-controller.                                   |
+| containerSecurityContext              | object | `{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true}` | Security context for the moco-controller container. |
 | podDisruptionBudget.enabled           | bool   | `true`                                        | Create a PodDisruptionBudget for moco-controller.                            |
 | podDisruptionBudget.maxUnavailable    | number | `1`                                           | Maximum number of moco-controller Pods that can be unavailable due to voluntary disruptions. |
 | monitoring.enabled                    | bool   | `false`                                       | Enable monitoring configuration. Requires Prometheus (CRDs) to be installed. |
 | monitoring.podMonitors.enabled        | bool   | `true`                                        | Create Prometheus pod monitors.                                              |
 | monitoring.podMonitors.interval       | string | `""`                                          | Custom Prometheus scrape interval.                                           |
 | monitoring.podMonitors.scrapeTimeout  | string | `""`                                          | Custom Prometheus scrape timeout.                                            |
+
+## Controller security contexts
+
+Use `podSecurityContext` and `containerSecurityContext` to configure the controller Deployment.
+Helm merges your settings with the chart defaults. These values do not affect MySQL Pods or backup and restore Jobs.
+
+When upgrading from a chart that predates these values, `helm upgrade --reuse-values` can omit the controller's existing security settings.
+Use `--reset-then-reuse-values` to apply the new chart defaults and retain your previous overrides.
+
+For example, to run the controller in a namespace that enforces the [Restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), add the following to your values file:
+
+```yaml
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  capabilities:
+    drop: ["ALL"]
+```
 
 ## Generate Manifests
 

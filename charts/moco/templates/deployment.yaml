@@ -72,9 +72,10 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- with .Values.containerSecurityContext }}
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - mountPath: /tmp/k8s-webhook-server/serving-certs
               name: cert
@@ -85,8 +86,10 @@ spec:
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ quote . }}
       {{- end }}
+      {{- with .Values.podSecurityContext }}
       securityContext:
-        runAsNonRoot: true
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       serviceAccountName: moco-controller-manager
       terminationGracePeriodSeconds: 10
       {{- with .Values.imagePullSecrets }}

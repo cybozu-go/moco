@@ -49,6 +49,15 @@ podLabels: {}
 # podAnnotations -- Annotations to add to the moco-controller Pods. Annotations managed by the chart take precedence.
 podAnnotations: {}
 
+# podSecurityContext -- Pod security context for moco-controller.
+podSecurityContext:
+  runAsNonRoot: true
+
+# containerSecurityContext -- Security context for the moco-controller container.
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+
 podDisruptionBudget:
   # podDisruptionBudget.enabled -- Create a PodDisruptionBudget for moco-controller.
   enabled: true

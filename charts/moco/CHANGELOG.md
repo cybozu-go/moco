@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Add `podSecurityContext` and `containerSecurityContext` values to configure moco-controller security settings without changing the defaults.
 
 ## [0.29.0] - 2026-12-11
 ### Added
