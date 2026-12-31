@@ -67,7 +67,10 @@ $ helm install --create-namespace --namespace moco-system moco -f values.yaml mo
 ## Controller security contexts
 
 Use `podSecurityContext` and `containerSecurityContext` to configure the controller Deployment.
-The chart preserves the defaults above for fields you omit. These values do not affect MySQL Pods or backup and restore Jobs.
+Helm merges your settings with the chart defaults. These values do not affect MySQL Pods or backup and restore Jobs.
+
+When upgrading from a chart that predates these values, `helm upgrade --reuse-values` can omit the controller's existing security settings.
+Use `--reset-then-reuse-values` to apply the new chart defaults and retain your previous overrides.
 
 For example, to run the controller in a namespace that enforces the [Restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted), add the following to your values file:
 

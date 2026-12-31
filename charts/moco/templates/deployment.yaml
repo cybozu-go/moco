@@ -1,6 +1,3 @@
-{{- /* Upgrades with --reuse-values can lack the security context defaults in values.yaml. */ -}}
-{{- $podDefaults := dict "runAsNonRoot" true -}}
-{{- $containerDefaults := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -75,8 +72,10 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- with .Values.containerSecurityContext }}
           securityContext:
-            {{- mergeOverwrite $containerDefaults (.Values.containerSecurityContext | default dict) | toYaml | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - mountPath: /tmp/k8s-webhook-server/serving-certs
               name: cert
@@ -87,8 +86,10 @@ spec:
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ quote . }}
       {{- end }}
+      {{- with .Values.podSecurityContext }}
       securityContext:
-        {{- mergeOverwrite $podDefaults (.Values.podSecurityContext | default dict) | toYaml | nindent 8 }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       serviceAccountName: moco-controller-manager
       terminationGracePeriodSeconds: 10
       {{- with .Values.imagePullSecrets }}
